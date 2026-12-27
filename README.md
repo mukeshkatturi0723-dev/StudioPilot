@@ -84,9 +84,3 @@ flowchart LR
 
 ---
 
-## Deploying to Vercel
-
-1. Push the repository to GitHub (`https://github.com/mukeshkatturi0723-dev`).
-2. Import the project in **Vercel** (uses `vercel.json` for Vite SPA + `/api/*` serverless routing).
-3. Add all environment variables from `.env.example` in **Vercel → Project Settings → Environment Variables** (`FAL_KEY`, `GEMINI_API_KEY`, `VITE_FIREBASE_*`, and `FIREBASE_SERVICE_ACCOUNT_JSON`).
-4. Add your Vercel production domain to **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In and Guest Mode work seamlessly.
