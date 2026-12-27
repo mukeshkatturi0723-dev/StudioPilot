@@ -1,0 +1,81 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: StudioPilot AWS resources (dedicated SPA App Client in existing FieldFrost Cognito User Pool + DynamoDB single-table store). Does NOT modify or delete FieldFrost resources.
+
+Parameters:
+  ExistingCognitoUserPoolId:
+    Type: String
+    Default: ap-south-1_rg8AO3qwX
+    Description: Existing Amazon Cognito User Pool ID shared with FieldFrost (referenced read-only; never altered).
+
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+    Description: Deployment environment suffix.
+
+  EnableDynamoDbPitr:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Optional Point-in-Time Recovery (incurs extra AWS storage cost).
+
+Conditions:
+  UseDynamoDbPitr: !Equals [!Ref EnableDynamoDbPitr, 'true']
+
+Resources:
+  # Dedicated Public SPA App Client for StudioPilot (no secret, isolated from FieldFrost client)
+  StudioPilotUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub 'studiopilot-${EnvironmentName}-spa-client'
+      UserPoolId: !Ref ExistingCognitoUserPoolId
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  # Persistent DynamoDB single-table store (pk = USER#<sub>, sk = PROFILE | CONV#<id> | PROJ#<id>)
+  StudioPilotDataTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub 'studiopilot-${EnvironmentName}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [UseDynamoDbPitr, true, false]
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+Outputs:
+  StudioPilotCognitoClientId:
+    Description: Dedicated StudioPilot Cognito App Client ID (use as VITE_COGNITO_USER_POOL_CLIENT_ID & COGNITO_CLIENT_ID)
+    Value: !Ref StudioPilotUserPoolClient
+  CognitoUserPoolId:
+    Description: Shared Cognito User Pool ID
+    Value: !Ref ExistingCognitoUserPoolId
+  DynamoDbTableName:
+    Description: Persistent DynamoDB table name (use as DYNAMODB_TABLE_NAME)
+    Value: !Ref StudioPilotDataTable
+  AwsRegion:
+    Description: AWS region
+    Value: !Ref AWS::Region

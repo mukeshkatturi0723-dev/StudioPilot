@@ -1,0 +1,232 @@
+import {
+  browserLocalPersistence,
+  GoogleAuthProvider,
+  linkWithPopup,
+  onIdTokenChanged,
+  setPersistence,
+  signInAnonymously,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import type { StudioAccountType, StudioUser } from '../types/studio';
+import {
+  firebaseConfigStatus,
+  getFirebaseAuth,
+  isFirebaseConfigured,
+} from './firebaseConfig';
+
+export interface AuthCodedError extends Error {
+  code?: string;
+}
+
+function assertFirebaseConfigured() {
+  const auth = getFirebaseAuth();
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error(
+      firebaseConfigStatus.error ||
+        `Firebase is not configured. Missing: ${firebaseConfigStatus.missingEnvVars.join(', ')}.`
+    );
+  }
+  return auth;
+}
+
+function createGoogleProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
+export function deriveAccountType(fbUser: User): StudioAccountType {
+  if (fbUser.isAnonymous) return 'anonymous';
+  const hasGoogle = fbUser.providerData.some((p) => p.providerId === 'google.com');
+  if (hasGoogle) return 'google';
+  return 'email';
+}
+
+export function mapFirebaseUserToStudioUser(fbUser: User): StudioUser {
+  const accountType = deriveAccountType(fbUser);
+  const email = fbUser.email?.trim().toLowerCase() ?? '';
+  const displayName =
+    fbUser.displayName?.trim() ||
+    (accountType === 'anonymous'
+      ? 'Guest Creator'
+      : email
+        ? email.split('@')[0]
+        : 'Creator');
+  const photoURL =
+    fbUser.photoURL && fbUser.photoURL.startsWith('https://')
+      ? fbUser.photoURL
+      : null;
+
+  return {
+    id: fbUser.uid,
+    uid: fbUser.uid,
+    email,
+    name: displayName,
+    displayName,
+    avatarUrl: photoURL,
+    photoURL,
+    provider: accountType,
+    accountType,
+    emailVerified: fbUser.emailVerified,
+    onboardingCompleted: false,
+    createdAt: fbUser.metadata.creationTime
+      ? new Date(fbUser.metadata.creationTime).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
+export function formatFirebaseAuthError(
+  err: unknown,
+  fallbackMessage: string
+): AuthCodedError {
+  const raw = err as { code?: string; message?: string } | undefined;
+  const code = raw?.code ?? 'auth/unknown';
+
+  const make = (message: string): AuthCodedError => {
+    const error = new Error(message) as AuthCodedError;
+    error.code = code;
+    return error;
+  };
+
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+      return make('Sign-in popup was closed before finishing. Please try again.');
+    case 'auth/popup-blocked':
+      return make(
+        'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
+      );
+    case 'auth/cancelled-popup-request':
+      return make('Another sign-in popup was opened. Please complete the active window.');
+    case 'auth/unauthorized-domain':
+      return make(
+        'This domain is not authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains (without protocol or port).'
+      );
+    case 'auth/operation-not-allowed':
+      return make(
+        'This sign-in method is not enabled yet. Enable Google and Anonymous sign-in under Firebase Console → Authentication → Sign-in method.'
+      );
+    case 'auth/credential-already-in-use':
+    case 'auth/account-exists-with-different-credential':
+      return make(
+        'This Google account is already linked to another StudioPilot profile. Sign out of Guest Mode and sign in directly with Google to access that account.'
+      );
+    case 'auth/network-request-failed':
+      return make('Network error while connecting to Firebase. Check your connection and retry.');
+    case 'auth/too-many-requests':
+      return make('Too many attempts. Please wait a moment and try again.');
+    case 'auth/user-token-expired':
+    case 'auth/id-token-expired':
+      return make('Your session expired. Please sign in again.');
+    case 'auth/user-disabled':
+      return make('This account has been disabled.');
+    default:
+      return make(raw?.message || fallbackMessage);
+  }
+}
+
+export function subscribeToFirebaseAuth(
+  listener: (user: User | null) => void
+): () => void {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    listener(null);
+    return () => {};
+  }
+  return onIdTokenChanged(auth, listener);
+}
+
+export async function getFirebaseIdToken(forceRefresh = false): Promise<string | null> {
+  const auth = getFirebaseAuth();
+  const current = auth?.currentUser;
+  if (!current) return null;
+  try {
+    return await current.getIdToken(forceRefresh);
+  } catch {
+    return null;
+  }
+}
+
+export async function signInWithGooglePopup(): Promise<StudioUser> {
+  const auth = assertFirebaseConfigured();
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    const credential = await signInWithPopup(auth, createGoogleProvider());
+    return mapFirebaseUserToStudioUser(credential.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, 'Could not sign in with Google right now.');
+  }
+}
+
+export async function signInAsGuestAnonymous(): Promise<StudioUser> {
+  const auth = assertFirebaseConfigured();
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    if (auth.currentUser) {
+      return mapFirebaseUserToStudioUser(auth.currentUser);
+    }
+    const credential = await signInAnonymously(auth);
+    return mapFirebaseUserToStudioUser(credential.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, 'Could not start Guest Mode right now.');
+  }
+}
+
+/**
+ * Upgrades an active Firebase Anonymous Guest account to a permanent Google account
+ * using Firebase Account Linking (`linkWithPopup`).
+ * Preserves the exact same Firebase `uid`, keeping all projects, conversations,
+ * messages, generations, and preferences seamlessly intact.
+ */
+export async function upgradeGuestAccountToGoogle(): Promise<StudioUser> {
+  const auth = assertFirebaseConfigured();
+  const current = auth.currentUser;
+  if (!current) {
+    return signInWithGooglePopup();
+  }
+  if (!current.isAnonymous) {
+    return mapFirebaseUserToStudioUser(current);
+  }
+
+  try {
+    const result = await linkWithPopup(current, createGoogleProvider());
+    await result.user.getIdToken(true);
+    return mapFirebaseUserToStudioUser(result.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(
+      err,
+      'Could not link your Google account. Please try again.'
+    );
+  }
+}
+
+export async function updateFirebaseDisplayName(displayName: string): Promise<StudioUser> {
+  const auth = assertFirebaseConfigured();
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('No active user session found.');
+  }
+  const trimmed = displayName.trim();
+  if (!trimmed) {
+    throw new Error('Display name cannot be empty.');
+  }
+  try {
+    await updateProfile(current, { displayName: trimmed });
+    await current.reload();
+    return mapFirebaseUserToStudioUser(auth.currentUser ?? current);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, 'Could not update your display name.');
+  }
+}
+
+export async function signOutFromFirebase(): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth) return;
+  try {
+    await firebaseSignOut(auth);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, 'Could not sign out cleanly.');
+  }
+}

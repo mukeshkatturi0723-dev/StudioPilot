@@ -1,0 +1,680 @@
+rules_version = '2';
+
+// ===============================================================
+// StudioPilot — Cloud Firestore Security Rules (Standard Edition)
+// ===============================================================
+//
+// Prototype rules designed for a React + Express + Firebase (Spark)
+// architecture where the Express backend uses the Firebase Admin SDK
+// (which bypasses these rules) and all direct client access is strictly
+// owner-scoped and deny-by-default.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{uid}
+// Document ID: Firebase Auth UID ({uid})
+// Access: Owner-only read/create/update; client delete forbidden.
+// Fields (all required, no extraneous fields):
+//   - uid: string (required, immutable, == {uid} == request.auth.uid)
+//   - displayName: string (required, 0..120 chars)
+//   - email: string | null (required; null for anonymous, valid email
+//            matching auth token for google/email, <= 254 chars)
+//   - photoURL: string | null (required; if string, https:// URL <= 2048 chars)
+//   - accountType: string (required, enum: 'google' | 'anonymous' | 'email';
+//                  validated against request.auth.token.firebase.sign_in_provider;
+//                  may only transition 'anonymous' -> 'google' on account linking)
+//   - emailVerified: bool (required; may only be true if auth token confirms it)
+//   - onboardingCompleted: bool (required)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: users/{uid}/preferences/{preferenceId}
+// Document ID: strictly 'default'
+// Access: Owner-only read/create/update/delete.
+// Fields (all required, no extraneous fields):
+//   - theme: string (required, enum: 'dark' | 'light')
+//   - winterModeEnabled: bool (required)
+//   - defaultModel: string (required, 1..120 chars)
+//   - defaultAspectRatio: string (required, 1..20 chars)
+//   - defaultQuality: string (required, enum: 'draft' | 'standard' | 'high')
+//   - defaultResolution: string (required, enum: '1K' | '2K' | '4K')
+//   - language: string (required, 1..35 chars)
+//   - notificationsEnabled: bool (required)
+//   - rememberLastUsed: bool (required)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: users/{uid}/projects/{projectId}
+// Document ID: project ID (1..128 chars)
+// Access: Owner-only read/create/update/delete.
+// Fields (all required, no extraneous fields):
+//   - id: string (required, immutable, == {projectId}, 1..128 chars)
+//   - name: string (required, 1..120 chars)
+//   - title: string (required, 1..120 chars)
+//   - description: string (required, 0..500 chars)
+//   - projectType: string (required, 1..50 chars)
+//   - status: string (required, enum: 'active' | 'archived')
+//   - itemIds: list<string> (required, max 200 items; preview check on
+//              first/last elements due to CEL loop limits)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: users/{uid}/conversations/{conversationId}
+// Document ID: conversation ID (1..128 chars)
+// Access: Owner-only read/create/update/delete.
+// Fields (all required, no extraneous fields):
+//   - id: string (required, immutable, == {conversationId}, 1..128 chars)
+//   - title: string (required, 1..160 chars)
+//   - falConversationId: string | null (required; if string, 1..160 chars)
+//   - projectId: string | null (required; if string, 1..128 chars)
+//   - messageCount: int (required, 0..100000)
+//   - lastMessagePreview: string (required, 0..500 chars)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection: users/{uid}/conversations/{conversationId}/messages/{messageId}
+// Document ID: message ID (1..128 chars)
+// Access: Owner-only read/create/update/delete.
+// Required fields:
+//   - id: string (required, immutable, == {messageId}, 1..128 chars)
+//   - role: string (required, immutable, enum: 'user' | 'assistant')
+//   - content: string (required, 0..20000 chars)
+//   - order: int (required, immutable, 0..100000)
+//   - timestamp: string (required, ISO 8601 format, <= 64 chars)
+//   - status: string (required, enum: 'sending' | 'done' | 'error')
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+// Optional metadata fields (no other fields allowed):
+//   - mode: string (optional, enum: 'agent' | 'standard')
+//   - modelUsed: string | null (optional, <= 120 chars)
+//   - selectionReason: string | null (optional, <= 500 chars)
+//   - warnings: list<string> (optional, max 20 items; preview check)
+//   - responseId: string | null (optional, <= 160 chars)
+//   - editSourceUrl: string | null (optional; if string, https:// <= 2048 chars)
+//   - attachments: list<map> (optional, max 10 items; preview check, no data URIs)
+//   - mediaResults: list<map> (optional, max 20 items; preview check, https:// URLs)
+//   - pendingInputs: list<map> (optional, max 10 items; preview check)
+//
+// Collection: users/{uid}/generations/{generationId}
+// Document ID: generation ID (1..128 chars)
+// Access: Owner-only read/create/update/delete.
+// Fields (all required, no extraneous fields):
+//   - id: string (required, immutable, == {generationId}, 1..128 chars)
+//   - prompt: string (required, 0..10000 chars)
+//   - title: string (required, 0..200 chars)
+//   - generationType: string (required, immutable, enum: 'image' | 'video' | 'edit')
+//   - model: string (required, 0..120 chars)
+//   - resultUrl: string | null (required; if string, https:// URL <= 2048 chars)
+//   - conversationId: string | null (required; if string, 1..128 chars)
+//   - projectId: string | null (required; if string, 1..128 chars)
+//   - width: number | null (required; if number, > 0 && <= 16384)
+//   - height: number | null (required; if number, > 0 && <= 16384)
+//   - format: string | null (required; if string, 1..20 chars)
+//   - status: string (required, enum: 'queued' | 'generating' | 'completed' | 'failed';
+//             validated state transitions on update)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Note on subcollection parent existence:
+//   Subcollections intentionally do not perform exists() checks on parent
+//   documents to conserve Spark-plan read quotas and avoid race conditions
+//   on parallel first-sign-in writes. All subcollection paths are strictly
+//   scoped to request.auth.uid == uid, and users/{uid} forbids client delete.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated Firebase user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path-scoped resource
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify required keys are present on a map
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Verify no extraneous keys exist on a map
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Verify the listed fields are unchanged between resource and request.resource
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Check string type and inclusive length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Check nullable string with length bounds
+    function isValidNullableString(val, minLen, maxLen) {
+      return val == null || isValidString(val, minLen, maxLen);
+    }
+
+    // Check optional nullable string field on a map
+    function isValidOptionalNullableString(data, key, minLen, maxLen) {
+      return !(key in data) || isValidNullableString(data[key], minLen, maxLen);
+    }
+
+    // Validate document ID string bounds
+    function isValidDocId(id, pathId) {
+      return id is string && id == pathId && id.size() >= 1 && id.size() <= 128;
+    }
+
+    // Validate email format (RE2, double-escaped backslash)
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate HTTPS-only URL (blocks http://, data:, javascript:, blob:, spaces)
+    function isValidHttpsUrl(url) {
+      return url is string &&
+        url.size() >= 10 &&
+        url.size() <= 2048 &&
+        url.matches("^https://[a-zA-Z0-9.-]+(:\\d{1,5})?(/[^\\s]*)?$");
+    }
+
+    // Validate nullable HTTPS URL
+    function isValidNullableHttpsUrl(url) {
+      return url == null || isValidHttpsUrl(url);
+    }
+
+    // Validate ISO 8601 date-time string format (format only; use timestamp for logic)
+    function isValidIsoDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 64 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    // Validate list of strings with size cap (preview check on first & last items;
+    // Firestore Rules CEL does not support loops over arbitrary-length lists)
+    function isValidStringList(items, maxItems, maxItemLen) {
+      return items is list &&
+        items.size() <= maxItems &&
+        (items.size() == 0 || (
+          items[0] is string && items[0].size() <= maxItemLen &&
+          items[items.size() - 1] is string && items[items.size() - 1].size() <= maxItemLen
+        ));
+    }
+
+    // Check Firebase Auth token sign-in provider safely
+    function hasSignInProvider(provider) {
+      return isAuthenticated() &&
+        'firebase' in request.auth.token &&
+        request.auth.token.firebase is map &&
+        'sign_in_provider' in request.auth.token.firebase &&
+        request.auth.token.firebase.sign_in_provider == provider;
+    }
+
+    // Check whether Auth token confirms email verification
+    function isEmailVerifiedToken() {
+      return isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    // Verify accountType matches the trusted Firebase Auth sign-in provider
+    function isValidAccountTypeForProvider(accountType) {
+      return (accountType == 'google' && hasSignInProvider('google.com')) ||
+        (accountType == 'anonymous' && hasSignInProvider('anonymous')) ||
+        (accountType == 'email' && hasSignInProvider('password'));
+    }
+
+    // Allow keeping accountType unchanged, or anonymous -> google account linking
+    function isValidAccountTypeTransition(prevType, nextType) {
+      return nextType == prevType ||
+        (prevType == 'anonymous' && nextType == 'google');
+    }
+
+    // Verify user profile email consistency with accountType and Auth token
+    function isValidUserEmail(data) {
+      return (data.accountType == 'anonymous' && data.email == null) ||
+        (data.accountType in ['google', 'email'] &&
+          isValidEmail(data.email) &&
+          'email' in request.auth.token &&
+          data.email == request.auth.token.email);
+    }
+
+    // Validate generation status state transitions on update
+    function isValidGenerationStatusTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'queued' &&
+          nextStatus in ['queued', 'generating', 'completed', 'failed']) ||
+        (prevStatus == 'generating' &&
+          nextStatus in ['generating', 'completed', 'failed']) ||
+        (prevStatus == 'completed' && nextStatus == 'completed') ||
+        (prevStatus == 'failed' &&
+          nextStatus in ['failed', 'queued', 'generating']);
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update rules)
+    // ===============================================================
+
+    // 1. User profile validator
+    function isValidUser(data, uid) {
+      let fields = [
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'accountType',
+        'emailVerified',
+        'onboardingCompleted',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isValidDocId(data.uid, uid) &&
+        isValidString(data.displayName, 0, 120) &&
+        data.accountType in ['google', 'anonymous', 'email'] &&
+        isValidUserEmail(data) &&
+        isValidNullableHttpsUrl(data.photoURL) &&
+        data.emailVerified is bool &&
+        (data.emailVerified == false || isEmailVerifiedToken()) &&
+        data.onboardingCompleted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 2. User preferences validator
+    function isValidPreferences(data) {
+      let fields = [
+        'theme',
+        'winterModeEnabled',
+        'defaultModel',
+        'defaultAspectRatio',
+        'defaultQuality',
+        'defaultResolution',
+        'language',
+        'notificationsEnabled',
+        'rememberLastUsed',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        data.theme in ['dark', 'light'] &&
+        data.winterModeEnabled is bool &&
+        isValidString(data.defaultModel, 1, 120) &&
+        isValidString(data.defaultAspectRatio, 1, 20) &&
+        data.defaultQuality in ['draft', 'standard', 'high'] &&
+        data.defaultResolution in ['1K', '2K', '4K'] &&
+        isValidString(data.language, 1, 35) &&
+        data.notificationsEnabled is bool &&
+        data.rememberLastUsed is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    // 3. Project validator
+    function isValidProject(data, projectId) {
+      let fields = [
+        'id',
+        'name',
+        'title',
+        'description',
+        'projectType',
+        'status',
+        'itemIds',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isValidDocId(data.id, projectId) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.description, 0, 500) &&
+        isValidString(data.projectType, 1, 50) &&
+        data.status in ['active', 'archived'] &&
+        isValidStringList(data.itemIds, 200, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Conversation validator
+    function isValidConversation(data, conversationId) {
+      let fields = [
+        'id',
+        'title',
+        'falConversationId',
+        'projectId',
+        'messageCount',
+        'lastMessagePreview',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isValidDocId(data.id, conversationId) &&
+        isValidString(data.title, 1, 160) &&
+        isValidNullableString(data.falConversationId, 1, 160) &&
+        isValidNullableString(data.projectId, 1, 128) &&
+        data.messageCount is int &&
+        data.messageCount >= 0 &&
+        data.messageCount <= 100000 &&
+        isValidString(data.lastMessagePreview, 0, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Nested item validator: attachment preview (blocks huge inline data: URIs)
+    function isValidAttachmentItem(item) {
+      let allowedKeys = [
+        'id',
+        'uploadedId',
+        'falUrl',
+        'name',
+        'type',
+        'mimeType',
+        'sizeBytes',
+        'previewUrl',
+        'uploadStatus',
+        'uploadError'
+      ];
+      return item is map &&
+        hasOnlyAllowedFields(item, allowedKeys) &&
+        hasRequiredFields(item, ['id', 'name', 'type', 'mimeType', 'sizeBytes', 'previewUrl', 'uploadStatus']) &&
+        isValidString(item.id, 1, 128) &&
+        isValidOptionalNullableString(item, 'uploadedId', 1, 160) &&
+        (!('falUrl' in item) || item.falUrl == null || item.falUrl == '' || isValidHttpsUrl(item.falUrl)) &&
+        isValidString(item.name, 1, 255) &&
+        item.type in ['image', 'video'] &&
+        isValidString(item.mimeType, 1, 100) &&
+        item.sizeBytes is number &&
+        item.sizeBytes >= 0 &&
+        item.sizeBytes <= 104857600 &&
+        (item.previewUrl == '' || isValidHttpsUrl(item.previewUrl)) &&
+        item.uploadStatus in ['uploading', 'uploaded', 'error'] &&
+        isValidOptionalNullableString(item, 'uploadError', 0, 500);
+    }
+
+    // Nested item validator: media result preview
+    function isValidMediaResultItem(item) {
+      let allowedKeys = [
+        'id',
+        'type',
+        'status',
+        'url',
+        'title',
+        'prompt',
+        'model',
+        'width',
+        'height',
+        'durationSeconds',
+        'format',
+        'createdAt'
+      ];
+      return item is map &&
+        hasOnlyAllowedFields(item, allowedKeys) &&
+        hasRequiredFields(item, ['id', 'type', 'status', 'title', 'prompt', 'model', 'createdAt']) &&
+        isValidString(item.id, 1, 128) &&
+        item.type in ['image', 'video'] &&
+        item.status in ['queued', 'generating', 'completed', 'failed'] &&
+        (!('url' in item) || isValidNullableHttpsUrl(item.url)) &&
+        isValidString(item.title, 0, 200) &&
+        isValidString(item.prompt, 0, 10000) &&
+        isValidString(item.model, 0, 120) &&
+        (!('width' in item) || item.width == null || (item.width is number && item.width > 0 && item.width <= 16384)) &&
+        (!('height' in item) || item.height == null || (item.height is number && item.height > 0 && item.height <= 16384)) &&
+        (!('durationSeconds' in item) || item.durationSeconds == null || (item.durationSeconds is number && item.durationSeconds >= 0 && item.durationSeconds <= 3600)) &&
+        isValidOptionalNullableString(item, 'format', 1, 20) &&
+        isValidString(item.createdAt, 1, 64);
+    }
+
+    // Nested item validator: pending agent input request preview
+    function isValidPendingInputItem(item) {
+      let allowedKeys = [
+        'id',
+        'type',
+        'status',
+        'prompt',
+        'expires_at',
+        'kind',
+        'questions',
+        'target',
+        'accepted_answers'
+      ];
+      return item is map &&
+        hasOnlyAllowedFields(item, allowedKeys) &&
+        hasRequiredFields(item, ['id', 'type', 'status', 'prompt', 'kind']) &&
+        isValidString(item.id, 1, 128) &&
+        item.type == 'fal.input_request' &&
+        item.status in ['pending', 'answered', 'rejected', 'expired', 'cancelled'] &&
+        isValidString(item.prompt, 0, 2000) &&
+        isValidOptionalNullableString(item, 'expires_at', 1, 64) &&
+        item.kind in ['clarification', 'approval'] &&
+        (!('questions' in item) || (item.questions is list && item.questions.size() <= 20)) &&
+        (!('target' in item) || (
+          item.target is map &&
+          hasRequiredFields(item.target, ['item_id', 'revision']) &&
+          hasOnlyAllowedFields(item.target, ['item_id', 'revision']) &&
+          isValidString(item.target.item_id, 1, 128) &&
+          item.target.revision is int &&
+          item.target.revision >= 0 &&
+          item.target.revision <= 10000
+        )) &&
+        (!('accepted_answers' in item) || (item.accepted_answers is list && item.accepted_answers.size() <= 5));
+    }
+
+    // 5. Chat message validator
+    // Note: Nested list item validators check first & last items due to CEL loop limits.
+    function isValidMessage(data, messageId) {
+      let requiredFields = [
+        'id',
+        'role',
+        'content',
+        'order',
+        'timestamp',
+        'status',
+        'createdAt'
+      ];
+      let allowedFields = [
+        'id',
+        'role',
+        'content',
+        'order',
+        'timestamp',
+        'status',
+        'mode',
+        'modelUsed',
+        'selectionReason',
+        'warnings',
+        'responseId',
+        'editSourceUrl',
+        'attachments',
+        'mediaResults',
+        'pendingInputs',
+        'createdAt'
+      ];
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isValidDocId(data.id, messageId) &&
+        data.role in ['user', 'assistant'] &&
+        isValidString(data.content, 0, 20000) &&
+        data.order is int &&
+        data.order >= 0 &&
+        data.order <= 100000 &&
+        isValidIsoDateString(data.timestamp) &&
+        data.status in ['sending', 'done', 'error'] &&
+        (!('mode' in data) || data.mode in ['agent', 'standard']) &&
+        isValidOptionalNullableString(data, 'modelUsed', 0, 120) &&
+        isValidOptionalNullableString(data, 'selectionReason', 0, 500) &&
+        (!('warnings' in data) || isValidStringList(data.warnings, 20, 300)) &&
+        isValidOptionalNullableString(data, 'responseId', 0, 160) &&
+        (!('editSourceUrl' in data) || isValidNullableHttpsUrl(data.editSourceUrl)) &&
+        (!('attachments' in data) || (
+          data.attachments is list &&
+          data.attachments.size() <= 10 &&
+          (data.attachments.size() == 0 || (
+            isValidAttachmentItem(data.attachments[0]) &&
+            isValidAttachmentItem(data.attachments[data.attachments.size() - 1])
+          ))
+        )) &&
+        (!('mediaResults' in data) || (
+          data.mediaResults is list &&
+          data.mediaResults.size() <= 20 &&
+          (data.mediaResults.size() == 0 || (
+            isValidMediaResultItem(data.mediaResults[0]) &&
+            isValidMediaResultItem(data.mediaResults[data.mediaResults.size() - 1])
+          ))
+        )) &&
+        (!('pendingInputs' in data) || (
+          data.pendingInputs is list &&
+          data.pendingInputs.size() <= 10 &&
+          (data.pendingInputs.size() == 0 || (
+            isValidPendingInputItem(data.pendingInputs[0]) &&
+            isValidPendingInputItem(data.pendingInputs[data.pendingInputs.size() - 1])
+          ))
+        )) &&
+        data.createdAt is timestamp;
+    }
+
+    // 6. Generation record validator
+    function isValidGeneration(data, generationId) {
+      let fields = [
+        'id',
+        'prompt',
+        'title',
+        'generationType',
+        'model',
+        'resultUrl',
+        'conversationId',
+        'projectId',
+        'width',
+        'height',
+        'format',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields) &&
+        isValidDocId(data.id, generationId) &&
+        isValidString(data.prompt, 0, 10000) &&
+        isValidString(data.title, 0, 200) &&
+        data.generationType in ['image', 'video', 'edit'] &&
+        isValidString(data.model, 0, 120) &&
+        isValidNullableHttpsUrl(data.resultUrl) &&
+        isValidNullableString(data.conversationId, 1, 128) &&
+        isValidNullableString(data.projectId, 1, 128) &&
+        (data.width == null || (data.width is number && data.width > 0 && data.width <= 16384)) &&
+        (data.height == null || (data.height is number && data.height > 0 && data.height <= 16384)) &&
+        isValidNullableString(data.format, 1, 20) &&
+        data.status in ['queued', 'generating', 'completed', 'failed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Match Rules
+    // ===============================================================
+
+    // 1. User profiles (contains PII — strictly owner-only; no client delete)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidUser(request.resource.data, uid) &&
+        isValidAccountTypeForProvider(request.resource.data.accountType) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid) &&
+        isValidUser(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        isValidAccountTypeTransition(resource.data.accountType, request.resource.data.accountType) &&
+        isValidAccountTypeForProvider(request.resource.data.accountType) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      // 2. User preferences (strictly single 'default' document per user)
+      match /preferences/{preferenceId} {
+        allow read: if isOwner(uid) && preferenceId == 'default';
+        allow create: if isOwner(uid) &&
+          preferenceId == 'default' &&
+          isValidPreferences(request.resource.data) &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          preferenceId == 'default' &&
+          isValidPreferences(request.resource.data) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid) && preferenceId == 'default';
+      }
+
+      // 3. User projects
+      match /projects/{projectId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidProject(request.resource.data, projectId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidProject(request.resource.data, projectId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+
+      // 4. User conversations
+      match /conversations/{conversationId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidConversation(request.resource.data, conversationId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidConversation(request.resource.data, conversationId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+
+        // 5. Conversation messages
+        match /messages/{messageId} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid) &&
+            isValidMessage(request.resource.data, messageId) &&
+            request.resource.data.createdAt == request.time;
+          allow update: if isOwner(uid) &&
+            isValidMessage(request.resource.data, messageId) &&
+            areImmutableFieldsUnchanged(['id', 'role', 'order', 'createdAt']);
+          allow delete: if isOwner(uid);
+        }
+      }
+
+      // 6. User generations history
+      match /generations/{generationId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidGeneration(request.resource.data, generationId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidGeneration(request.resource.data, generationId) &&
+          areImmutableFieldsUnchanged(['id', 'generationType', 'createdAt']) &&
+          isValidGenerationStatusTransition(resource.data.status, request.resource.data.status) &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // 7. Default deny catch-all for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

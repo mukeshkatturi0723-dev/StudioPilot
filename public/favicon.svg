@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090D24"/>
+      <stop offset="100%" stop-color="#14113A"/>
+    </linearGradient>
+    <linearGradient id="fBot" x1="12" y1="50" x2="42" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="fTop" x1="12" y1="14" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E9D5FF"/>
+      <stop offset="45%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#fBg)"/>
+  <g transform="translate(8,8) scale(0.75)">
+    <path d="M15.2 54.4C11.4 55.6 8 52.7 8.4 48.6C8.7 45.8 10.6 43.4 13.3 42.3L34.4 33.4L44.2 38.6C44.8 38.9 44.8 39.8 44.1 40.2L17.4 53.6C16.7 54 16 54.2 15.2 54.4Z" fill="url(#fBot)"/>
+    <path d="M10.4 16.6C10.4 11.1 16.2 7.8 20.9 10.5L47.5 25.7C51.9 28.2 54.2 33.1 52.8 37.9C52.6 38.6 51.7 38.8 51.2 38.2C48.8 35.2 44.9 32.8 40.4 31.1L22.4 24.1C20.3 23.3 19.1 21.7 19.7 20C20.2 18.6 21.9 18.1 23.7 18.8L41.2 26.6L21.5 19.9C17.4 18.5 12.2 20.4 10.6 25.4C10.5 24.6 10.4 23.6 10.4 22.4V16.6Z" fill="url(#fTop)"/>
+    <path d="M10.4 16.8C10.4 12.4 14 9.5 18.3 10.2C14.7 11.1 12.5 14.6 13.8 18.8C15.1 23 19 25.4 24 27.3L43 34.4C41.2 36.2 39 37.4 36.2 37.8L18.4 31.3C12.8 29.3 10.4 25.6 10.4 20.8V16.8Z" fill="#7C3AED" opacity="0.92"/>
+    <path d="M50 4.5C50.6 9.8 52.2 11.4 57.5 12C52.2 12.6 50.6 14.2 50 19.5C49.4 14.2 47.8 12.6 42.5 12C47.8 11.4 49.4 9.8 50 4.5Z" fill="#C4B5FD"/>
+  </g>
+</svg>

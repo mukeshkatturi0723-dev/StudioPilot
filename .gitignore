@@ -1,0 +1,13 @@
+node_modules
+dist
+.env
+.env.local
+.env.*
+!.env.example
+key.env/
+*service-account*.json
+*firebase-adminsdk*.json
+server/data/
+*.tsbuildinfo
+*.log
+.DS_Store

@@ -1,0 +1,18 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "StudioPilot",
+        "supportEmail": "replace-with-your-support-email@example.com",
+        "authorizedRedirectUris": [
+          "http://localhost:5173"
+        ]
+      }
+    }
+  }
+}

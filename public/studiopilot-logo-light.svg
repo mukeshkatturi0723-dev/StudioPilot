@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 76" fill="none">
+  <defs>
+    <linearGradient id="lBotLeg" x1="10" y1="54" x2="44" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="48%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="lTopFold" x1="8" y1="10" x2="52" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D896FF"/>
+      <stop offset="30%" stop-color="#8B5CF6"/>
+      <stop offset="70%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="lMidBand" x1="10" y1="22" x2="46" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="lStar" x1="43" y1="4" x2="57" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="lPilotText" x1="205" y1="16" x2="318" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6D28D9"/>
+      <stop offset="55%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8,6)">
+    <path d="M15.2 54.4C11.4 55.6 8 52.7 8.4 48.6C8.7 45.8 10.6 43.4 13.3 42.3L34.4 33.4L44.2 38.6C44.8 38.9 44.8 39.8 44.1 40.2L17.4 53.6C16.7 54 16 54.2 15.2 54.4Z" fill="url(#lBotLeg)"/>
+    <path d="M10.4 16.6C10.4 11.1 16.2 7.8 20.9 10.5L47.5 25.7C51.9 28.2 54.2 33.1 52.8 37.9C52.6 38.6 51.7 38.8 51.2 38.2C48.8 35.2 44.9 32.8 40.4 31.1L22.4 24.1C20.3 23.3 19.1 21.7 19.7 20C20.2 18.6 21.9 18.1 23.7 18.8L41.2 26.6L21.5 19.9C17.4 18.5 12.2 20.4 10.6 25.4C10.5 24.6 10.4 23.6 10.4 22.4V16.6Z" fill="url(#lTopFold)"/>
+    <path d="M10.4 16.8C10.4 12.4 14 9.5 18.3 10.2C14.7 11.1 12.5 14.6 13.8 18.8C15.1 23 19 25.4 24 27.3L43 34.4C41.2 36.2 39 37.4 36.2 37.8L18.4 31.3C12.8 29.3 10.4 25.6 10.4 20.8V16.8Z" fill="url(#lMidBand)"/>
+    <path d="M50 4.5C50.6 9.8 52.2 11.4 57.5 12C52.2 12.6 50.6 14.2 50 19.5C49.4 14.2 47.8 12.6 42.5 12C47.8 11.4 49.4 9.8 50 4.5Z" fill="url(#lStar)"/>
+  </g>
+  <line x1="80" y1="14" x2="80" y2="62" stroke="#64748B" stroke-width="1.2" opacity="0.45"/>
+  <text x="98" y="44" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.03em">
+    <tspan fill="#080B1A">Studio</tspan><tspan fill="url(#lPilotText)">Pilot</tspan>
+  </text>
+  <text x="100" y="62" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="500" letter-spacing="0.2em" fill="#475569">Imagine. Create. Refine.</text>
+</svg>
