@@ -41,6 +41,10 @@ assistantRouter.post('/plan', requireFirebaseAuth, async (req, res) => {
         typeof body?.lastGeneratedImageUrl === 'string'
           ? body.lastGeneratedImageUrl.slice(0, 2048)
           : null,
+      clientDateIso:
+        typeof body?.clientDateIso === 'string'
+          ? body.clientDateIso.slice(0, 64)
+          : undefined,
       season:
         body?.season === 'winter' ||
         body?.season === 'summer' ||

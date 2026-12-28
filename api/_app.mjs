@@ -502,7 +502,7 @@ function normalizeSettings(raw) {
 function selectAuthorizedModel(params) {
   const { prompt, hasReferences, referenceCount, settings } = params;
   const lower = prompt.toLowerCase();
-  const wantsExactTextOrAd = /\b(text|typography|poster|banner|logo|label|headline|flyer|packaging|sign|quote|caption|magazine cover|word)\b/.test(
+  const wantsExactTextOrAd = /\b(text|typography|poster|banner|logo|label|headline|flyer|packaging|sign|quote|caption|magazine cover|word|invitation|invite|greeting|card|announcement|certificate|menu|advertisement)\b/.test(
     lower
   );
   const wantsRealWorldGrounding = settings.enableWebSearch || /\b(latest|current|today|2025|2026|weather|forecast|infographic|map|news)\b/.test(lower);
@@ -1921,6 +1921,30 @@ agentRouter.post("/cancel", requireFirebaseAuth, async (req, res) => {
 import { Router as Router2 } from "express";
 
 // server/services/creativeAssistantService.ts
+function getTemporalContext(clientDateIso) {
+  const parsed = clientDateIso ? new Date(clientDateIso) : /* @__PURE__ */ new Date();
+  const now = Number.isNaN(parsed.getTime()) ? /* @__PURE__ */ new Date() : parsed;
+  const currentYear = now.getUTCFullYear();
+  const currentMonth = now.getUTCMonth() + 1;
+  const currentDay = now.getUTCDate();
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ];
+  const formattedDate = `${monthNames[currentMonth - 1]} ${currentDay}, ${currentYear}`;
+  const upcomingNewYear = currentMonth === 1 && currentDay <= 15 ? currentYear : currentYear + 1;
+  return { formattedDate, currentYear, currentMonth, upcomingNewYear };
+}
 var VALID_INTENTS = /* @__PURE__ */ new Set([
   "general_chat",
   "brainstorming",
@@ -1944,14 +1968,15 @@ Supported intents:
 - "image_variation": requesting variations or alternate styles of a previous image. Set shouldGenerateImage: true and shouldEditImage: true when a previous image exists.
 - "follow_up": concise follow-up referring to the previous image (e.g., "make it warmer", "zoom out", "add rain", "change the sky"). Set shouldGenerateImage: true and shouldEditImage: true when a previous image exists.
 
-When generating or editing an image, carefully plan the enhancedPrompt by understanding:
-1. Main subject and recognizable identity (for historical/cultural figures like Dr. B. R. Ambedkar, describe an authentic, dignified, respectful portrait or poster composition with accurate attire, posture, and symbolism).
-2. Historical entities (e.g., "Titanic" -> authentic 1912 RMS Titanic four-funnel ocean liner, accurate silhouette and details).
-3. Geographic locations (e.g., "Vizag RK Beach" -> Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline, coastal promenade, realistic sand and tropical atmosphere).
-4. Cultural context, environment, realistic scale, subject relationships, perspective, camera lens/style, natural lighting, composition, and user constraints.
-5. Preserve the original user intent strictly without inventing unwanted text or watermarks.
-6. Never output SVG code or markup; always plan for real AI image generation when the user requests a poster, banner, illustration, or artwork.
-7. Preserve prior image subject/identity during edits and follow-ups.
+When generating or editing an image, carefully plan the enhancedPrompt by using semantic & NLP understanding:
+1. Temporal & Date Reasoning: ALWAYS check the provided "Current date" and "Upcoming New Year". If the user asks for a New Year / New Year's Eve poster, invitation, or greeting without specifying a year, ALWAYS use the upcoming New Year (e.g., in December 2026, New Year MUST be "2027" \u2014 NEVER use outdated years like 2024 or 2025).
+2. Main subject and recognizable identity (for historical/cultural figures like Dr. B. R. Ambedkar, describe an authentic, dignified, respectful portrait or poster composition with accurate attire, posture, and symbolism).
+3. Historical entities (e.g., "Titanic" -> authentic 1912 RMS Titanic four-funnel ocean liner, accurate silhouette and details).
+4. Geographic locations (e.g., "Vizag RK Beach" -> Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline, coastal promenade, realistic sand and tropical atmosphere).
+5. Design Maturity & Art Direction: For invitations, posters, ads, flyers, and social posts, elevate short user words into mature, modern, studio-grade editorial or luxury graphic design with clear typographic hierarchy, sophisticated color palettes, realistic lighting/textures, and balanced negative space. Avoid childish clipart, cartoon mascots, or cluttered amateur layouts unless explicitly requested.
+6. Preserve the original user intent strictly without inventing unwanted text or watermarks.
+7. Never output SVG code or markup; always plan for real AI image generation when the user requests a poster, banner, illustration, or artwork.
+8. Preserve prior image subject/identity during edits and follow-ups.
 
 Respond ONLY with valid JSON matching this exact shape (no markdown fences):
 {
@@ -2013,9 +2038,76 @@ function normalizeLlmPlan(parsed, provider, req) {
     provider
   };
 }
+function buildSemanticNlpPrompt(rawText, temporal) {
+  const cleaned = rawText.replace(/^(please\s+)?(can you\s+|could you\s+)?(create|generate|make|design|draw|render|build)\s+(me\s+)?(an?\s+)?/i, "").trim();
+  const lower = rawText.toLowerCase();
+  const hasExplicitYear = /\b20\d{2}\b/.test(rawText);
+  if (/\b(new\s*year|nye|happy\s*new\s*year)\b/i.test(lower)) {
+    const targetYear = hasExplicitYear ? rawText.match(/\b(20\d{2})\b/)[1] : String(temporal.upcomingNewYear);
+    const isInvite = /\b(invitation|invite|party|celebration|gala|event)\b/i.test(lower);
+    const enhancedPrompt = isInvite ? `Luxury modern editorial New Year's Eve ${targetYear} party invitation poster design, deep midnight obsidian and brushed champagne gold palette, subtle architectural light rays and soft golden bokeh, refined serif headline typography reading "NEW YEAR'S EVE ${targetYear}" with clean minimalist event details layout below, sophisticated adult celebration aesthetic, balanced negative space, crisp print-ready graphic design, no childish clipart, no cartoon illustrations, no outdated years.` : `Refined modern editorial New Year ${targetYear} poster design, deep midnight navy and warm champagne gold accents, atmospheric festive light bokeh, crisp minimalist typography reading "HAPPY NEW YEAR ${targetYear}", balanced composition, high-craft studio graphic design, no childish clipart, no outdated years.`;
+    return {
+      enhancedPrompt,
+      suggestedAspectRatio: "4:5",
+      planningNotes: {
+        subject: `New Year ${targetYear} ${isInvite ? "Party Invitation" : "Poster"}`,
+        entities: [`Year ${targetYear}`],
+        lighting: "Warm champagne gold bokeh against deep midnight ambient lighting",
+        composition: "Vertical 4:5 editorial layout with clean typographic hierarchy"
+      }
+    };
+  }
+  if (/\b(invitation|invite)\b/i.test(lower)) {
+    const isBirthday = /\bbirthday\b/i.test(lower);
+    const isWedding = /\b(wedding|marriage|engagement)\b/i.test(lower);
+    const styleDesc = isWedding ? "timeless ivory, warm gold foil, and botanical fine-art editorial aesthetic" : isBirthday ? "chic modern celebration aesthetic with warm ambient studio lighting, subtle metallic accents, and refined typography" : "sophisticated modern editorial event aesthetic with rich dark-and-gold or warm minimalist styling";
+    return {
+      enhancedPrompt: `High-craft modern ${cleaned} design, ${styleDesc}, crisp legible headline typography, structured minimalist event details hierarchy, balanced margins and negative space, studio-grade print quality, no childish clipart, no cartoon graphics, no watermarks.`,
+      suggestedAspectRatio: "4:5",
+      planningNotes: {
+        subject: cleaned,
+        lighting: "Warm editorial studio lighting",
+        composition: "Vertical 4:5 invitation layout with clear typographic hierarchy"
+      }
+    };
+  }
+  if (/\b(poster|flyer|banner|advertisement|ad\b|instagram|promotional|promo|greeting)\b/i.test(lower)) {
+    const isSocial = /\b(instagram|social|square)\b/i.test(lower);
+    const aspect = isSocial ? "1:1" : "4:5";
+    return {
+      enhancedPrompt: `Professional high-craft graphic design for ${cleaned}: modern editorial art direction, rich tactile lighting and depth, crisp legible headline typography with clean visual hierarchy, cohesive color palette, balanced negative space, commercial studio quality, no childish clipart, no clutter, no watermarks.`,
+      suggestedAspectRatio: aspect,
+      planningNotes: {
+        subject: cleaned,
+        lighting: "Controlled commercial studio lighting",
+        composition: `${aspect} editorial poster composition with focal clarity`
+      }
+    };
+  }
+  if (/\b(logo|brand mark|monogram|emblem)\b/i.test(lower)) {
+    return {
+      enhancedPrompt: `Minimalist modern brand identity concept for ${cleaned}: clean geometric vector-inspired precision, strong silhouette, balanced negative space, presented on a refined matte neutral backdrop, timeless professional branding, no clutter, no mockup watermarks.`,
+      suggestedAspectRatio: "1:1",
+      planningNotes: {
+        subject: cleaned,
+        composition: "Centered 1:1 minimalist brand mark"
+      }
+    };
+  }
+  return {
+    enhancedPrompt: `${rawText.trim()}, photorealistic editorial art direction, natural cinematic lighting, rich surface texture and depth, crisp focal clarity, balanced composition, no watermarks or artifacts.`,
+    suggestedAspectRatio: null,
+    planningNotes: {
+      subject: cleaned || rawText.trim(),
+      lighting: "Natural cinematic lighting",
+      composition: "Balanced editorial framing"
+    }
+  };
+}
 function buildGuardrailPlan(req) {
   const text = req.message.trim();
   const lower = text.toLowerCase();
+  const temporal = getTemporalContext(req.clientDateIso);
   const hasPreviousImage = Boolean(
     req.hasAttachments || req.hasEditSource || req.lastGeneratedImageUrl
   );
@@ -2109,22 +2201,40 @@ Open **Prompt Creator** to refine any idea into a crisp, detailed prompt before 
       provider: "guardrail"
     };
   }
+  const isEdit = Boolean(req.hasAttachments || req.hasEditSource);
+  if (isEdit) {
+    return {
+      intent: hasPreviousImage ? "image_edit" : "image_generation",
+      shouldGenerateImage: true,
+      shouldEditImage: true,
+      assistantReply: "Editing your image...",
+      enhancedPrompt: text,
+      suggestedAspectRatio: null,
+      suggestedTemplateKeywords: [],
+      planningNotes: null,
+      usedLlm: false,
+      provider: "guardrail"
+    };
+  }
+  const semantic = buildSemanticNlpPrompt(text, temporal);
   return {
-    intent: hasPreviousImage && (req.hasAttachments || req.hasEditSource) ? "image_edit" : "image_generation",
+    intent: "image_generation",
     shouldGenerateImage: true,
-    shouldEditImage: Boolean(req.hasAttachments || req.hasEditSource),
-    assistantReply: "Creating your image...",
-    enhancedPrompt: text,
-    suggestedAspectRatio: null,
+    shouldEditImage: false,
+    assistantReply: "Creating your design...",
+    enhancedPrompt: semantic.enhancedPrompt,
+    suggestedAspectRatio: semantic.suggestedAspectRatio,
     suggestedTemplateKeywords: [],
-    planningNotes: null,
+    planningNotes: semantic.planningNotes,
     usedLlm: false,
     provider: "guardrail"
   };
 }
 function formatUserContext(req) {
+  const temporal = getTemporalContext(req.clientDateIso);
   const recentHistory = (req.history ?? []).slice(-6).map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.content}${h.hasImage ? " [produced an image]" : ""}`).join("\n");
   return [
+    `Current date: ${temporal.formattedDate} (Current year: ${temporal.currentYear}, Upcoming New Year: ${temporal.upcomingNewYear})`,
     `Current season: ${req.season ?? "unknown"}`,
     `Has attached reference images: ${Boolean(req.hasAttachments)}`,
     `Explicitly editing source image: ${Boolean(req.hasEditSource)}`,
@@ -2263,6 +2373,7 @@ assistantRouter.post("/plan", requireFirebaseAuth, async (req, res) => {
       hasEditSource: Boolean(body?.hasEditSource),
       lastGeneratedPrompt: typeof body?.lastGeneratedPrompt === "string" ? body.lastGeneratedPrompt.slice(0, 2e3) : null,
       lastGeneratedImageUrl: typeof body?.lastGeneratedImageUrl === "string" ? body.lastGeneratedImageUrl.slice(0, 2048) : null,
+      clientDateIso: typeof body?.clientDateIso === "string" ? body.clientDateIso.slice(0, 64) : void 0,
       season: body?.season === "winter" || body?.season === "summer" || body?.season === "monsoon" ? body.season : void 0
     });
     res.json(plan);

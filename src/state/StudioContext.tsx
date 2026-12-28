@@ -1478,6 +1478,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           hasEditSource: Boolean(editSourceSnapshot?.url),
           lastGeneratedPrompt: lastGeneratedImage?.prompt ?? null,
           lastGeneratedImageUrl: lastGeneratedImage?.url ?? null,
+          clientDateIso: new Date().toISOString(),
           season: detectedSeason,
           signal: controller.signal,
         });
@@ -1565,7 +1566,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                             ...m,
                             intent: plan.intent,
                             plannedPrompt:
-                              plan.usedLlm && plan.enhancedPrompt ? plan.enhancedPrompt : undefined,
+                              plan.enhancedPrompt &&
+                              plan.enhancedPrompt.trim() !== userMessage.content.trim()
+                                ? plan.enhancedPrompt
+                                : undefined,
                             content: plan.shouldEditImage
                               ? 'Refining your image...'
                               : 'Preparing your creation...',

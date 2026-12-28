@@ -423,6 +423,7 @@ class ApiClient {
     hasEditSource: boolean;
     lastGeneratedPrompt?: string | null;
     lastGeneratedImageUrl?: string | null;
+    clientDateIso?: string;
     season?: SeasonId;
     signal?: AbortSignal;
   }): Promise<AssistantPlanResponse | null> {
@@ -438,6 +439,7 @@ class ApiClient {
             hasEditSource: payload.hasEditSource,
             lastGeneratedPrompt: payload.lastGeneratedPrompt ?? null,
             lastGeneratedImageUrl: payload.lastGeneratedImageUrl ?? null,
+            clientDateIso: payload.clientDateIso ?? new Date().toISOString(),
             season: payload.season,
           }),
           signal: payload.signal,

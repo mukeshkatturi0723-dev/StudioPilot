@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studiopilot-shell-v2';
+const CACHE_NAME = 'studiopilot-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -41,11 +41,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const clone = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          if (response && response.ok) {
+            const clone = response.clone();
+            void caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          }
           return response;
         })
-        .catch(() => caches.match('/index.html').then((cached) => cached || fetch(request)))
+        .catch(() =>
+          caches.match('/index.html').then((cached) => cached || Response.error())
+        )
     );
     return;
   }
@@ -54,13 +58,13 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((cached) => {
       const network = fetch(request)
         .then((response) => {
-          if (response.ok && response.type === 'basic') {
+          if (response && response.ok && response.type === 'basic') {
             const clone = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || network;
     })
   );

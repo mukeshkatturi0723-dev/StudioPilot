@@ -7,6 +7,28 @@ interface BeforeInstallPromptEvent extends Event {
 
 const PWA_DISMISSED_KEY = 'studiopilot_pwa_install_dismissed_v1';
 
+// Capture beforeinstallprompt globally at module load so late-mounted modals
+// (e.g. InstallAppModal) still have access to the browser's install prompt.
+let sharedDeferredPrompt: BeforeInstallPromptEvent | null = null;
+const promptListeners = new Set<(ev: BeforeInstallPromptEvent | null) => void>();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    e.preventDefault();
+    sharedDeferredPrompt = e as BeforeInstallPromptEvent;
+    for (const listener of promptListeners) {
+      listener(sharedDeferredPrompt);
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    sharedDeferredPrompt = null;
+    for (const listener of promptListeners) {
+      listener(null);
+    }
+  });
+}
+
 export interface PwaInstallState {
   canInstall: boolean;
   isInstalled: boolean;
@@ -33,7 +55,9 @@ function detectIosSafari(): boolean {
 }
 
 export function usePwaInstall(): PwaInstallState {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => sharedDeferredPrompt
+  );
   const [isInstalled, setIsInstalled] = useState<boolean>(detectStandalone);
   const [isDismissed, setIsDismissed] = useState<boolean>(() => {
     try {
@@ -45,10 +69,11 @@ export function usePwaInstall(): PwaInstallState {
   const [isIosSafari] = useState<boolean>(detectIosSafari);
 
   useEffect(() => {
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    const onPromptChange = (ev: BeforeInstallPromptEvent | null) => {
+      setDeferredPrompt(ev);
     };
+    promptListeners.add(onPromptChange);
+    setDeferredPrompt(sharedDeferredPrompt);
 
     const handleInstalled = () => {
       setIsInstalled(true);
@@ -60,12 +85,11 @@ export function usePwaInstall(): PwaInstallState {
       if (e.matches) setIsInstalled(true);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     window.addEventListener('appinstalled', handleInstalled);
     mq.addEventListener('change', handleDisplayChange);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      promptListeners.delete(onPromptChange);
       window.removeEventListener('appinstalled', handleInstalled);
       mq.removeEventListener('change', handleDisplayChange);
     };
@@ -81,9 +105,11 @@ export function usePwaInstall(): PwaInstallState {
   };
 
   const promptInstall = async (): Promise<boolean> => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const target = deferredPrompt ?? sharedDeferredPrompt;
+    if (!target) return false;
+    await target.prompt();
+    const { outcome } = await target.userChoice;
+    sharedDeferredPrompt = null;
     setDeferredPrompt(null);
     if (outcome === 'accepted') {
       setIsInstalled(true);
@@ -99,7 +125,7 @@ export function usePwaInstall(): PwaInstallState {
   };
 
   return {
-    canInstall: Boolean(deferredPrompt) && !isInstalled,
+    canInstall: Boolean(deferredPrompt ?? sharedDeferredPrompt) && !isInstalled,
     isInstalled,
     isDismissed,
     isIosSafari,
