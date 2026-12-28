@@ -287,7 +287,7 @@ export function selectAuthorizedModel(params: {
   const lower = prompt.toLowerCase();
 
   const wantsExactTextOrAd =
-    /\b(text|typography|poster|banner|logo|label|headline|flyer|packaging|sign|quote|caption|magazine cover|word|invitation|invite|greeting|card|announcement|certificate|menu|advertisement)\b/.test(
+    /\b(text|typography|posters?|banners?|logos?|labels?|headlines?|flyers?|packaging|signs?|quotes?|captions?|magazine covers?|words?|invitations?|invites?|greetings?|cards?|announcements?|certificates?|menus?|advertisements?|ads?)\b/.test(
       lower
     );
   const wantsRealWorldGrounding =

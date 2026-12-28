@@ -502,7 +502,7 @@ function normalizeSettings(raw) {
 function selectAuthorizedModel(params) {
   const { prompt, hasReferences, referenceCount, settings } = params;
   const lower = prompt.toLowerCase();
-  const wantsExactTextOrAd = /\b(text|typography|poster|banner|logo|label|headline|flyer|packaging|sign|quote|caption|magazine cover|word|invitation|invite|greeting|card|announcement|certificate|menu|advertisement)\b/.test(
+  const wantsExactTextOrAd = /\b(text|typography|posters?|banners?|logos?|labels?|headlines?|flyers?|packaging|signs?|quotes?|captions?|magazine covers?|words?|invitations?|invites?|greetings?|cards?|announcements?|certificates?|menus?|advertisements?|ads?)\b/.test(
     lower
   );
   const wantsRealWorldGrounding = settings.enableWebSearch || /\b(latest|current|today|2025|2026|weather|forecast|infographic|map|news)\b/.test(lower);
