@@ -204,6 +204,7 @@ function PendingInputCard({
 
 export function MessageItem({ message }: MessageItemProps) {
   const { sendMessage, isSending, setActiveView } = useStudio();
+  const [warningsDismissed, setWarningsDismissed] = useState(false);
   const isUser = message.role === 'user';
   const formattedTime = new Date(message.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
@@ -456,17 +457,28 @@ export function MessageItem({ message }: MessageItemProps) {
         )}
 
         {/* Warnings */}
-        {message.warnings && message.warnings.length > 0 && (
+        {!warningsDismissed && message.warnings && message.warnings.length > 0 && (
           <div
-            className="space-y-1 rounded-lg px-3 py-2 text-xs"
+            className="flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-xs"
             style={{
               backgroundColor: 'var(--sp-warning-soft)',
               color: 'var(--sp-warning)',
             }}
           >
-            {message.warnings.map((w, idx) => (
-              <p key={idx}>{w}</p>
-            ))}
+            <div className="space-y-1">
+              {message.warnings.map((w, idx) => (
+                <p key={idx}>{w}</p>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setWarningsDismissed(true)}
+              aria-label="Dismiss notice"
+              title="Dismiss"
+              className="mt-0.5 shrink-0 rounded p-0.5 opacity-75 transition-opacity hover:opacity-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
