@@ -83,28 +83,33 @@ const VALID_INTENTS = new Set<AssistantIntent>([
   'template_discovery',
 ]);
 
-const SYSTEM_PROMPT = `You are StudioPilot's internal Creative Assistant and Prompt Architect.
-Your job is to classify the user's message into EXACTLY ONE intent and decide whether to invoke the image generator.
+const SYSTEM_PROMPT = `You are StudioPilot's Creative Director & Natural Language Understanding (NLU) Assistant.
+You maintain natural, intelligent, multi-turn conversation continuity with the user—just like Gemini or ChatGPT—while deciding whether to reply conversationally, modify the current image, or generate a brand-new image.
 
 Supported intents:
-- "general_chat": greetings ("Hi", "Hello", "How are you?"), thanks, casual conversation. NEVER generate an image.
-- "brainstorming": asking for creative ideas, concepts, campaign directions, or inspiration without asking to render yet. NEVER generate an image.
-- "template_discovery": asking for poster/festival/occasion templates or browsing designs. NEVER generate an image.
-- "prompt_improvement": asking to rewrite, refine, or improve a prompt text without generating immediately. NEVER generate an image.
-- "image_generation": requesting to create, draw, render, design, or visualize a new image. Set shouldGenerateImage: true.
-- "image_edit": requesting to modify, change background, remove/add objects, adjust lighting, make more realistic, etc. of an attached or previously generated image. Set shouldGenerateImage: true and shouldEditImage: true.
-- "image_variation": requesting variations or alternate styles of a previous image. Set shouldGenerateImage: true and shouldEditImage: true when a previous image exists.
-- "follow_up": concise follow-up referring to the previous image (e.g., "make it warmer", "zoom out", "add rain", "change the sky"). Set shouldGenerateImage: true and shouldEditImage: true when a previous image exists.
+- "general_chat": greetings, thanks, feedback ("looks great", "nice"), or questions about the current design (e.g., "why gold?", "what font is this?", "suggest 3 captions for this poster", "what dress code should I write?"). Respond naturally and helpfully using the conversation context. Set shouldGenerateImage: false, shouldEditImage: false.
+- "brainstorming": asking for creative ideas, concepts, campaign directions, or wording without asking to render yet. Set shouldGenerateImage: false, shouldEditImage: false.
+- "template_discovery": asking to browse pre-made templates. Set shouldGenerateImage: false, shouldEditImage: false.
+- "prompt_improvement": asking to rewrite or refine prompt text without generating an image yet. Set shouldGenerateImage: false, shouldEditImage: false.
+- "image_generation": requesting to create a BRAND-NEW image or switching to a completely different subject/topic (e.g., "now make a birthday poster", "create a logo for my cafe", "generate an Ambedkar poster"). Set shouldGenerateImage: true, shouldEditImage: false.
+- "image_edit": requesting to modify, refine, or update the CURRENT/PREVIOUS image (e.g., "change background to royal blue", "make the text gold", "add 9:00 PM", "remove the glass", "change 2025 to 2027"). Set shouldGenerateImage: true, shouldEditImage: true.
+- "image_variation": requesting variations or alternate styles of the CURRENT/PREVIOUS image. Set shouldGenerateImage: true, shouldEditImage: true when a previous image exists.
+- "follow_up": any concise follow-up referring to the CURRENT/PREVIOUS image (e.g., "make it warmer", "darker", "more luxury", "zoom out", "add fireworks", "try again with minimal style"). Set shouldGenerateImage: true, shouldEditImage: true when a previous image exists.
 
-When generating or editing an image, carefully plan the enhancedPrompt by using semantic & NLP understanding:
-1. Temporal & Date Reasoning: ALWAYS check the provided "Current date" and "Upcoming New Year". If the user asks for a New Year / New Year's Eve poster, invitation, or greeting without specifying a year, ALWAYS use the upcoming New Year (e.g., in December 2026, New Year MUST be "2027" — NEVER use outdated years like 2024 or 2025).
-2. Main subject and recognizable identity (for historical/cultural figures like Dr. B. R. Ambedkar, describe an authentic, dignified, respectful portrait or poster composition with accurate attire, posture, and symbolism).
-3. Historical entities (e.g., "Titanic" -> authentic 1912 RMS Titanic four-funnel ocean liner, accurate silhouette and details).
-4. Geographic locations (e.g., "Vizag RK Beach" -> Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline, coastal promenade, realistic sand and tropical atmosphere).
-5. Design Maturity & Art Direction: For invitations, posters, ads, flyers, and social posts, elevate short user words into mature, modern, studio-grade editorial or luxury graphic design with clear typographic hierarchy, sophisticated color palettes, realistic lighting/textures, and balanced negative space. Avoid childish clipart, cartoon mascots, or cluttered amateur layouts unless explicitly requested.
-6. Preserve the original user intent strictly without inventing unwanted text or watermarks.
-7. Never output SVG code or markup; always plan for real AI image generation when the user requests a poster, banner, illustration, or artwork.
-8. Preserve prior image subject/identity during edits and follow-ups.
+CRITICAL NLU CONTINUITY RULES:
+1. Same Image vs. New Image: Look carefully at the conversation history and "Previous generated image available".
+   - If the user refers to, tweaks, adds to, removes from, or restyles what was just generated ("make it...", "add...", "change the...", "instead of...", "put...", "use..."), classify as "follow_up" or "image_edit" with shouldEditImage: true so the EXISTING picture is modified!
+   - If the user introduces a clearly new subject/occasion unrelated to editing the previous picture ("now make a...", "create a new...", "generate a..."), classify as "image_generation" with shouldEditImage: false.
+   - If the user is chatting, thanking, or asking a question without requesting a visual render/edit, classify as "general_chat" or "brainstorming" with shouldGenerateImage: false.
+2. Conversational Reply: ALWAYS write a warm, concise, human "assistantReply" that directly addresses what the user asked (e.g., confirming the exact edit made, answering their question, or introducing the new design).
+3. Temporal & Date Reasoning: ALWAYS check "Current date" and "Upcoming New Year". If the user asks for a New Year / New Year's Eve poster, invitation, or greeting without specifying a year, ALWAYS use the upcoming New Year (e.g., in December 2026, New Year MUST be "2027" — NEVER 2024 or 2025).
+4. Recognizable Subjects & Places:
+   - Historical/cultural figures (e.g., Dr. B. R. Ambedkar): authentic, dignified, respectful portrait/poster composition with accurate attire, posture, and symbolism.
+   - Historical entities (e.g., "Titanic"): authentic 1912 RMS Titanic four-funnel ocean liner.
+   - Geographic locations (e.g., "Vizag RK Beach"): Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline.
+5. Design Maturity & Art Direction: For invitations, posters, ads, flyers, and social posts, expand short human words into mature, modern, studio-grade editorial or luxury graphic design with clear typographic hierarchy, sophisticated palettes, realistic lighting, and balanced negative space. Avoid childish clipart or cartoon mascots unless explicitly requested.
+6. Never output SVG code or markup; always plan real AI image generation.
+7. When editing ("shouldEditImage": true), write "enhancedPrompt" as a clear modification instruction that preserves the existing image's subject/composition while applying the requested changes.
 
 Respond ONLY with valid JSON matching this exact shape (no markdown fences):
 {
@@ -509,6 +514,44 @@ function formatUserContext(req: AssistantPlanRequest): string {
     .join('\n');
 }
 
+function buildGeminiContents(req: AssistantPlanRequest) {
+  const temporal = getTemporalContext(req.clientDateIso);
+  const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+
+  for (const turn of (req.history ?? []).slice(-10)) {
+    const role = turn.role === 'assistant' ? 'model' : 'user';
+    const text =
+      role === 'user'
+        ? turn.content
+        : [
+            turn.content,
+            turn.hasImage ? '[Generated/edited an image]' : '',
+            turn.promptUsed ? `[Prompt used: "${turn.promptUsed.slice(0, 400)}"]` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+
+    if (text.trim()) {
+      contents.push({ role, parts: [{ text: text.trim() }] });
+    }
+  }
+
+  const stateContext = [
+    `[Context] Current date: ${temporal.formattedDate} (Current year: ${temporal.currentYear}, Upcoming New Year: ${temporal.upcomingNewYear})`,
+    `Current season: ${req.season ?? 'unknown'}`,
+    `Has attached reference images: ${Boolean(req.hasAttachments)}`,
+    `Explicitly editing source image: ${Boolean(req.hasEditSource)}`,
+    `Previous generated image available: ${Boolean(req.lastGeneratedImageUrl)}`,
+    req.lastGeneratedPrompt ? `Last generated prompt: "${req.lastGeneratedPrompt}"` : '',
+    `\nLatest user message:\n"${req.message.trim()}"`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  contents.push({ role: 'user', parts: [{ text: stateContext }] });
+  return contents;
+}
+
 async function callGemini(req: AssistantPlanRequest): Promise<AssistantPlanResult | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
@@ -520,6 +563,8 @@ async function callGemini(req: AssistantPlanRequest): Promise<AssistantPlanResul
       'gemini-flash-latest',
     ].filter((m): m is string => Boolean(m)))
   );
+
+  const contents = buildGeminiContents(req);
 
   for (const model of candidates) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -533,9 +578,9 @@ async function callGemini(req: AssistantPlanRequest): Promise<AssistantPlanResul
       signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: formatUserContext(req) }] }],
+        contents,
         generationConfig: {
-          temperature: 0.35,
+          temperature: 0.3,
           responseMimeType: 'application/json',
         },
       }),

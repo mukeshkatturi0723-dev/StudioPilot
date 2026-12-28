@@ -1524,11 +1524,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const historyForPlanner = (existingConv?.messages ?? []).slice(-8).map((m) => ({
+      const historyForPlanner = (existingConv?.messages ?? []).slice(-12).map((m) => ({
         role: m.role,
         content: m.content,
         hasImage: Boolean(m.mediaResults?.some((r) => r.status === 'completed' && r.url)),
-        promptUsed: m.mediaResults?.[0]?.prompt,
+        promptUsed: m.plannedPrompt ?? m.mediaResults?.[0]?.prompt,
       }));
 
       if (generationMode === 'standard') {

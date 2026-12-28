@@ -88,74 +88,28 @@ export function evaluateLocalAssistantGuard(params: {
     };
   }
 
-  // 2. Casual conversation, capability questions, help, thanks, goodbyes
-  const isSmallTalkOrMeta =
-    /^(how are you|how r u|who are you|what is this|what can you do|what do you do|help|help me|guide me|how to use|how does this work|thanks|thank you|thx|ty|great|awesome|cool|nice|good|bye|goodbye|see you|ok|okay|fine|alright|sure|got it)[!,.\s?]*$/i.test(
-      lower
-    ) ||
-    /\b(who made you|what model|are you human|what are you|how can i use|can you help)\b/i.test(
+  // 2. Only intercept pure 1-2 word acknowledgements when there is NO previous image;
+  // otherwise let Gemini NLU handle questions, feedback, captions, and follow-up chat naturally.
+  const isPureGreetingOrThanks =
+    !params.hasPreviousImage &&
+    /^(how are you|how r u|who are you|what is this|what can you do|what do you do|help|help me|thanks|thank you|thx|ty|bye|goodbye|see you|ok|okay|fine|alright|sure|got it)[!,.\s?]*$/i.test(
       lower
     );
 
-  if (isSmallTalkOrMeta) {
+  if (isPureGreetingOrThanks) {
     return {
       intent: 'general_chat',
       shouldGenerateImage: false,
       shouldEditImage: false,
       assistantReply:
         `I'm StudioPilot — built to help you turn ideas into crisp, studio-grade visuals.\n\n` +
-        `Here's how to get the best results:\n` +
-        `• Describe a scene, subject, lighting, or poster text right here\n` +
-        `• Describe a scene, subject, lighting, or poster text right here (tap **Enhance** to expand it automatically)\n` +
-        `• Browse **Explore** for ready-to-customize festival, celebration, and brand templates\n\n` +
-        `Share your idea whenever you're ready!`,
+        `Describe a scene, poster, or invitation right here (or tap **Enhance** to expand a short idea), or browse **Explore** for ready-to-customize templates.`,
       suggestedTemplateKeywords: ['templates'],
       showQuickActions: true,
     };
   }
 
-  // 3. Brainstorming / asking for ideas or prompts
-  const isBrainstorm =
-    /\b(give me .*ideas?|creative ideas?|brainstorm|suggest .*ideas?|what should i (create|make|generate|design)|inspire me|show me ideas?|help me write a prompt|write a prompt for|create a prompt for|improve (this|my) prompt)\b/i.test(
-      lower
-    ) && !/\b(generate the image|render it now)\b/i.test(lower);
-
-  if (isBrainstorm) {
-    return {
-      intent: /\bprompt\b/i.test(lower) ? 'prompt_improvement' : 'brainstorming',
-      shouldGenerateImage: false,
-      shouldEditImage: false,
-      assistantReply:
-        `Here are a few creative directions you can try right now:\n\n` +
-        `• "Cinematic golden-hour view of Vizag RK Beach with calm waves and warm evening lights"\n` +
-        `• "Minimalist luxury Diwali greeting with a single antique brass diya on deep indigo silk"\n` +
-        `• "Editorial product photograph of a frosted glass perfume bottle on dark basalt stone"\n\n` +
-        `Type any rough idea in the chat box and tap **Enhance** (or **Generate** directly) to shape it into a studio-ready visual.`,
-      suggestedTemplateKeywords: [params.season, 'festival', 'product'],
-      showQuickActions: true,
-    };
-  }
-
-  // 4. Template browsing requests
-  const isTemplateQuery =
-    /\b(show|open|find|browse|list|where are)\b.*\b(template|templates|designs?|posters?)\b/i.test(
-      lower
-    ) && !/\b(of|for a|depicting|with)\b/i.test(lower);
-
-  if (isTemplateQuery) {
-    return {
-      intent: 'template_discovery',
-      shouldGenerateImage: false,
-      shouldEditImage: false,
-      assistantReply:
-        `We have curated templates across Indian Festivals, Celebrations & Parties, Seasonal landscapes, Professional ads, and Creative styles — with multiple distinct designs for every major occasion.\n\n` +
-        `Tap **Explore Templates** below to browse, favorite, or customize any design.`,
-      suggestedTemplateKeywords: ['templates'],
-      showQuickActions: true,
-    };
-  }
-
-  // 5. Short random / gibberish / non-descriptive inputs (prevents wasting credits!)
+  // 3. Short random / gibberish inputs (prevents wasting credits!)
   if (
     isLikelyGibberish(text) ||
     (!params.hasPreviousImage &&
@@ -175,16 +129,7 @@ export function evaluateLocalAssistantGuard(params: {
     };
   }
 
-  // 6. Follow-up edits when a previous image exists in this chat — let server planner handle with full history!
-  if (
-    params.hasPreviousImage &&
-    /\b(make|change|replace|remove|add|put|update|modify|edit|refine|adjust|fix|more|less|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|text|font|title|date|year|time|venue|variation|variations|try again|gold|silver|blue|red|black|white)\b/i.test(
-      lower
-    )
-  ) {
-    return null;
-  }
-
-  // Clear visual generation request — let server planner & fal.ai run!
+  // Everything else (including questions, captions, follow-up modifications, and new creations)
+  // goes straight to Gemini NLU (/api/assistant/plan) for full multi-turn understanding!
   return null;
 }
