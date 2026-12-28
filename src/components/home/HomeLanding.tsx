@@ -36,12 +36,6 @@ const QUICK_PROMPT_CHIPS: Array<{
       'Minimalist modern geometric brand mark logo for a specialty coffee roastery, refined terracotta and charcoal palette, presented cleanly on a matte textured stone backdrop, balanced negative space.',
     aspectRatio: '1:1',
   },
-  {
-    label: 'Misty alpine lake at dawn',
-    prompt:
-      'Serene wide-angle photograph of a quiet wooden boat drifting on a glassy misty mountain lake at blue-hour dawn, snow-dusted pine peaks in the distance, soft golden horizon light, editorial travel photography.',
-    aspectRatio: '16:9',
-  },
 ];
 
 export function HomeLanding() {
@@ -69,10 +63,10 @@ export function HomeLanding() {
 
   return (
     <div className="flex-1 overflow-y-auto px-3 sm:px-8">
-      {/* First-screen AI Agent Hero: upper brand header, open middle breathing space, bottom-docked Antigravity-style prompt bar */}
-      <section className="mx-auto flex h-full min-h-[460px] max-w-4xl flex-col items-center pb-2 pt-6 sm:pb-5 sm:pt-12">
-        {/* Upper brand & prompt heading */}
-        <div className="animate-logo-reveal flex flex-col items-center text-center">
+      {/* First-screen AI Agent Hero: centered logo & heading in open breathing space, bottom-docked prompt bar */}
+      <section className="mx-auto flex h-full min-h-[460px] max-w-4xl flex-col items-center pb-2 pt-4 sm:pb-5 sm:pt-8">
+        {/* Centered brand & prompt heading */}
+        <div className="animate-logo-reveal flex flex-1 flex-col items-center justify-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
           <h1
             className="font-serif-display mt-4 text-[24px] leading-[1.15] tracking-tight sm:mt-7 sm:text-5xl"
@@ -82,11 +76,8 @@ export function HomeLanding() {
           </h1>
         </div>
 
-        {/* Open middle breathing space */}
-        <div className="flex-1" aria-hidden="true" />
-
-        {/* Bottom-docked Antigravity-style Prompt Bar + compact suggestions */}
-        <div className="flex w-full max-w-3xl flex-col items-center gap-2.5">
+        {/* Bottom-docked Antigravity-style Prompt Bar + 3 single-line suggestions */}
+        <div className="mt-auto flex w-full max-w-3xl flex-col items-center gap-2.5 pt-4">
           <div className="flex w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             {QUICK_PROMPT_CHIPS.map((chip, idx) => (
               <button
