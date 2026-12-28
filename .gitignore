@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-server
+api/_app.mjs
 .env
 .env.local
 .env.*

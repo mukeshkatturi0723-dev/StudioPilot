@@ -1,4 +1,4 @@
-import { createStudioApp } from '../dist-server/app.js';
+import { createStudioApp } from './_app.mjs';
 
 const app = createStudioApp();
 
