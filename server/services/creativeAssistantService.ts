@@ -343,7 +343,7 @@ function buildGuardrailPlan(req: AssistantPlanRequest): AssistantPlanResult {
       shouldGenerateImage: false,
       shouldEditImage: false,
       assistantReply:
-        'Hey! Welcome to StudioPilot — your creative studio.\n\nShare your idea to generate an image, or open **Prompt Creator** to turn a simple thought into a detailed, studio-ready prompt. What are we creating today?',
+        'Hey! Welcome to StudioPilot — your creative studio.\n\nShare your idea in simple words and tap **Enhance** or **Generate** directly. What are we creating today?',
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [req.season ?? 'winter', 'diwali'],
@@ -371,7 +371,7 @@ function buildGuardrailPlan(req: AssistantPlanRequest): AssistantPlanResult {
       shouldGenerateImage: false,
       shouldEditImage: false,
       assistantReply:
-        "I'm StudioPilot — ready whenever inspiration strikes.\n\nShare a clear scene, occasion, or visual concept to generate an image, use **Prompt Creator** to craft the perfect prompt, or browse **Explore Templates** to start from a curated design.",
+        "I'm StudioPilot — ready whenever inspiration strikes.\n\nShare a clear scene, occasion, or visual concept to generate an image, tap **Enhance** in the chat box to expand a short idea, or browse **Explore Templates** to start from a curated design.",
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: ['templates'],
@@ -410,7 +410,7 @@ function buildGuardrailPlan(req: AssistantPlanRequest): AssistantPlanResult {
       intent: 'brainstorming',
       shouldGenerateImage: false,
       shouldEditImage: false,
-      assistantReply: `Here are a few creative directions to explore:\n\n• ${seasonIdeas[0]}\n• ${seasonIdeas[1]}\n• A refined Diwali greeting design with warm brass diyas on deep indigo silk.\n• A minimalist luxury product shot resting on dark honed stone.\n\nOpen **Prompt Creator** to refine any idea into a crisp, detailed prompt before generating.`,
+      assistantReply: `Here are a few creative directions to explore:\n\n• ${seasonIdeas[0]}\n• ${seasonIdeas[1]}\n• A refined Diwali greeting design with warm brass diyas on deep indigo silk.\n• A minimalist luxury product shot resting on dark honed stone.\n\nType any idea in the chat box and tap **Enhance** or **Generate** directly.`,
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [season, 'diwali', 'minimal'],

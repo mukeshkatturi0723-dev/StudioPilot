@@ -49,7 +49,6 @@ export function HomeLanding() {
     setComposerInput,
     updateSettings,
     setActiveView,
-    setExploreTab,
     applyPromptTemplate,
     markTemplateUsed,
   } = useStudio();
@@ -116,7 +115,6 @@ export function HomeLanding() {
             <button
               type="button"
               onClick={() => {
-                setExploreTab('gallery');
                 setActiveView('explore');
               }}
               className="text-xs font-medium hover:opacity-80"

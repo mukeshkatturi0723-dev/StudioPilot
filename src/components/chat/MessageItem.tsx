@@ -203,7 +203,7 @@ function PendingInputCard({
 }
 
 export function MessageItem({ message }: MessageItemProps) {
-  const { sendMessage, isSending, setActiveView, setExploreTab, openPromptCreator } = useStudio();
+  const { sendMessage, isSending, setActiveView } = useStudio();
   const isUser = message.role === 'user';
   const formattedTime = new Date(message.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
@@ -345,17 +345,7 @@ export function MessageItem({ message }: MessageItemProps) {
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <button
                 type="button"
-                onClick={() => openPromptCreator()}
-                className="sp-accent-soft inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-85"
-                style={{ borderColor: 'var(--sp-accent-border)' }}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Open Prompt Creator
-              </button>
-              <button
-                type="button"
                 onClick={() => {
-                  setExploreTab('gallery');
                   setActiveView('explore');
                 }}
                 className="sp-hover inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"

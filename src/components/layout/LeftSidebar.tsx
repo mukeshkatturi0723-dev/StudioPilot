@@ -31,7 +31,6 @@ export function LeftSidebar() {
     isGuest,
     activeView,
     setActiveView,
-    setExploreTab,
     leftSidebarOpen,
     setLeftSidebarOpen,
     conversations,
@@ -192,11 +191,10 @@ export function LeftSidebar() {
             {leftSidebarOpen && <span>Home</span>}
           </button>
 
-          {/* 2. Explore (Templates + Prompt Generator) */}
+          {/* 2. Explore */}
           <button
             type="button"
             onClick={() => {
-              setExploreTab('gallery');
               setActiveView('explore');
               closeMobile();
             }}

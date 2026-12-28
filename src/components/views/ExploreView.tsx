@@ -4,7 +4,6 @@ import {
   Calendar,
   Search,
   SlidersHorizontal,
-  Sparkles,
 } from 'lucide-react';
 import {
   CREATIVE_TEMPLATES,
@@ -14,7 +13,6 @@ import {
   type TemplateCategory,
 } from '../../data/templates';
 import { useStudio } from '../../state/StudioContext';
-import { PromptCreator } from '../explore/PromptCreator';
 import { TemplateArtwork } from '../explore/TemplateArtwork';
 import { TemplateCustomizerModal } from '../explore/TemplateCustomizerModal';
 
@@ -22,8 +20,6 @@ type ExploreFilter = 'All' | TemplateCategory | 'Business';
 
 export function ExploreView() {
   const {
-    exploreTab,
-    setExploreTab,
     markTemplateUsed,
     applyPromptTemplate,
     showToast,
@@ -74,7 +70,6 @@ export function ExploreView() {
   };
 
   const showUpcomingStrip =
-    exploreTab === 'gallery' &&
     selectedFilter === 'All' &&
     !searchQuery.trim() &&
     upcomingFestivals.length > 0;
@@ -100,57 +95,19 @@ export function ExploreView() {
   return (
     <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
       <div className="mx-auto max-w-[1440px] space-y-6">
-        {/* Header & single Templates / Prompt Generator toggle */}
+        {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-serif-display text-3xl tracking-tight" style={{ color: 'var(--sp-text)' }}>
               Explore
             </h1>
             <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--sp-text-secondary)' }}>
-              {exploreTab === 'gallery'
-                ? 'Click any design to edit its prompt in your own words and generate immediately.'
-                : 'Turn a simple idea into a structured, ready-to-generate prompt.'}
+              Click any design to edit its prompt in your own words and generate immediately.
             </p>
-          </div>
-
-          <div
-            className="inline-flex shrink-0 self-start rounded-xl border p-1 sm:self-auto"
-            style={{ backgroundColor: 'var(--sp-surface)', borderColor: 'var(--sp-border)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setExploreTab('gallery')}
-              className="rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: exploreTab === 'gallery' ? 'var(--sp-elevated-solid)' : 'transparent',
-                color: exploreTab === 'gallery' ? 'var(--sp-text)' : 'var(--sp-text-secondary)',
-                boxShadow: exploreTab === 'gallery' ? 'var(--sp-shadow-sm)' : 'none',
-              }}
-            >
-              Templates ({CREATIVE_TEMPLATES.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setExploreTab('prompt-creator')}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: exploreTab === 'prompt-creator' ? 'var(--sp-elevated-solid)' : 'transparent',
-                color: exploreTab === 'prompt-creator' ? 'var(--sp-text)' : 'var(--sp-text-secondary)',
-                boxShadow: exploreTab === 'prompt-creator' ? 'var(--sp-shadow-sm)' : 'none',
-              }}
-            >
-              <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--sp-accent)' }} />
-              Prompt Generator
-            </button>
           </div>
         </div>
 
-        {exploreTab === 'prompt-creator' ? (
-          <div className="pt-2">
-            <PromptCreator />
-          </div>
-        ) : (
-          <>
+        <>
             {/* Single Clean Category Filter Bar + Search (zero duplicate buttons) */}
             <div
               className="flex flex-col gap-3 border-b pb-4 lg:flex-row lg:items-center lg:justify-between"
@@ -315,7 +272,6 @@ export function ExploreView() {
               </div>
             )}
           </>
-        )}
       </div>
 
       {customizer && (

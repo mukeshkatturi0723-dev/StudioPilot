@@ -2123,7 +2123,7 @@ function buildGuardrailPlan(req) {
       intent: "general_chat",
       shouldGenerateImage: false,
       shouldEditImage: false,
-      assistantReply: "Hey! Welcome to StudioPilot \u2014 your creative studio.\n\nShare your idea to generate an image, or open **Prompt Creator** to turn a simple thought into a detailed, studio-ready prompt. What are we creating today?",
+      assistantReply: "Hey! Welcome to StudioPilot \u2014 your creative studio.\n\nShare your idea in simple words and tap **Enhance** or **Generate** directly. What are we creating today?",
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [req.season ?? "winter", "diwali"],
@@ -2140,7 +2140,7 @@ function buildGuardrailPlan(req) {
       intent: "general_chat",
       shouldGenerateImage: false,
       shouldEditImage: false,
-      assistantReply: "I'm StudioPilot \u2014 ready whenever inspiration strikes.\n\nShare a clear scene, occasion, or visual concept to generate an image, use **Prompt Creator** to craft the perfect prompt, or browse **Explore Templates** to start from a curated design.",
+      assistantReply: "I'm StudioPilot \u2014 ready whenever inspiration strikes.\n\nShare a clear scene, occasion, or visual concept to generate an image, tap **Enhance** in the chat box to expand a short idea, or browse **Explore Templates** to start from a curated design.",
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: ["templates"],
@@ -2175,7 +2175,7 @@ function buildGuardrailPlan(req) {
 \u2022 A refined Diwali greeting design with warm brass diyas on deep indigo silk.
 \u2022 A minimalist luxury product shot resting on dark honed stone.
 
-Open **Prompt Creator** to refine any idea into a crisp, detailed prompt before generating.`,
+Type any idea in the chat box and tap **Enhance** or **Generate** directly.`,
       enhancedPrompt: null,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [season, "diwali", "minimal"],

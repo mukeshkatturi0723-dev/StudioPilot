@@ -7,7 +7,6 @@ import {
   Moon,
   Plus,
   Search,
-  Sparkles,
   Sun,
   User,
 } from 'lucide-react';
@@ -30,7 +29,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const {
     createNewConversation,
     setActiveView,
-    setExploreTab,
     resolvedTheme,
     setTheme,
     conversations,
@@ -73,17 +71,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         hint: 'Design, Festival, Celebrations & Others',
         icon: Compass,
         action: () => {
-          setExploreTab('gallery');
-          setActiveView('explore');
-        },
-      },
-      {
-        id: 'prompt-gen',
-        label: 'Open Prompt Generator',
-        hint: 'Turn a short idea into a studio prompt',
-        icon: Sparkles,
-        action: () => {
-          setExploreTab('prompt-creator');
           setActiveView('explore');
         },
       },
@@ -132,7 +119,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     resolvedTheme,
     selectConversation,
     setActiveView,
-    setExploreTab,
     setTheme,
   ]);
 

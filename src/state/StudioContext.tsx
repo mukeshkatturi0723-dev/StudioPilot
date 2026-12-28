@@ -33,7 +33,6 @@ import type {
   GenerationMode,
   GenerationSettings,
   MediaResult,
-  PromptCreatorSeed,
   SeasonId,
   StudioProject,
   StudioUser,
@@ -149,12 +148,9 @@ interface StudioContextValue {
     openNewChat?: boolean
   ) => void;
 
-  // Explore <-> Prompt Creator handoff
-  promptCreatorSeed: PromptCreatorSeed | null;
-  setPromptCreatorSeed: (seed: PromptCreatorSeed | null) => void;
-  exploreTab: 'gallery' | 'prompt-creator';
-  setExploreTab: (tab: 'gallery' | 'prompt-creator') => void;
-  openPromptCreator: (seed?: PromptCreatorSeed) => void;
+  // Inbuilt human-prompt generator
+  isEnhancingPrompt: boolean;
+  enhanceComposerPrompt: () => Promise<void>;
 
   // Conversations pagination state
   conversationsHasMore: boolean;
@@ -365,8 +361,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     };
   });
 
-  const [promptCreatorSeed, setPromptCreatorSeed] = useState<PromptCreatorSeed | null>(null);
-  const [exploreTab, setExploreTab] = useState<'gallery' | 'prompt-creator'>('gallery');
+  const [isEnhancingPrompt, setIsEnhancingPrompt] = useState<boolean>(false);
 
   const [taskStatus, setTaskStatus] = useState<TaskStatus>('idle');
   const [isSending, setIsSending] = useState<boolean>(false);
@@ -1164,11 +1159,73 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const openPromptCreator = useCallback((seed?: PromptCreatorSeed) => {
-    setPromptCreatorSeed(seed ?? null);
-    setExploreTab('prompt-creator');
-    setActiveView('explore');
-  }, []);
+  const enhanceComposerPrompt = useCallback(async () => {
+    const raw = composerInput.trim();
+    if (!raw || isEnhancingPrompt || isSending) return;
+    setIsEnhancingPrompt(true);
+    try {
+      const activeConv = conversations.find((c) => c.id === activeConversationId);
+      let lastGenerated: MediaResult | null = null;
+      if (activeConv) {
+        for (let i = activeConv.messages.length - 1; i >= 0; i--) {
+          const found = activeConv.messages[i].mediaResults?.find(
+            (m) => m.type === 'image' && m.status === 'completed' && m.url
+          );
+          if (found) {
+            lastGenerated = found;
+            break;
+          }
+        }
+      }
+      const plan = await apiClient.planAssistantTurn({
+        message: raw,
+        history: (activeConv?.messages ?? []).slice(-6).map((m) => ({
+          role: m.role,
+          content: m.content,
+          hasImage: Boolean(m.mediaResults?.some((r) => r.status === 'completed' && r.url)),
+          promptUsed: m.mediaResults?.[0]?.prompt,
+        })),
+        hasAttachments: pendingAttachments.length > 0,
+        hasEditSource: Boolean(editSourceImage?.url),
+        lastGeneratedPrompt: lastGenerated?.prompt ?? null,
+        lastGeneratedImageUrl: lastGenerated?.url ?? null,
+        clientDateIso: new Date().toISOString(),
+        season: detectedSeason,
+      });
+
+      if (plan?.enhancedPrompt) {
+        setComposerInput(plan.enhancedPrompt);
+        if (
+          plan.suggestedAspectRatio &&
+          settings.aspectRatio === 'auto' &&
+          ['1:1', '4:5', '3:4', '4:3', '3:2', '2:3', '16:9', '9:16', '21:9'].includes(
+            plan.suggestedAspectRatio
+          )
+        ) {
+          setSettings((prev) => ({
+            ...prev,
+            aspectRatio: plan.suggestedAspectRatio as GenerationSettings['aspectRatio'],
+          }));
+        }
+        showToast('Prompt enhanced from your idea.', 'success');
+      } else {
+        showToast('Could not enhance prompt right now. Try generating directly.', 'info');
+      }
+    } finally {
+      setIsEnhancingPrompt(false);
+    }
+  }, [
+    activeConversationId,
+    composerInput,
+    conversations,
+    detectedSeason,
+    editSourceImage?.url,
+    isEnhancingPrompt,
+    isSending,
+    pendingAttachments.length,
+    settings.aspectRatio,
+    showToast,
+  ]);
 
   const applySnapshotToMessage = useCallback(
     (convId: string, assistantMsgId: string, snapshot: AgentSnapshotResponse) => {
@@ -1901,11 +1958,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     cancelActiveRequest,
     submitPendingAnswer,
     applyPromptTemplate,
-    promptCreatorSeed,
-    setPromptCreatorSeed,
-    exploreTab,
-    setExploreTab,
-    openPromptCreator,
+    isEnhancingPrompt,
+    enhanceComposerPrompt,
     toastMessage,
     showToast,
   };

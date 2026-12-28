@@ -6,7 +6,6 @@ export function MobileBottomNav() {
     activeView,
     activeConversationId,
     setActiveView,
-    setExploreTab,
     createNewConversation,
     setLeftSidebarOpen,
   } = useStudio();
@@ -25,7 +24,6 @@ export function MobileBottomNav() {
       icon: Compass,
       active: activeView === 'explore',
       onClick: () => {
-        setExploreTab('gallery');
         setActiveView('explore');
       },
     },

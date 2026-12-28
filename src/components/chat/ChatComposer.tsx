@@ -13,7 +13,9 @@ import {
   ChevronDown,
   ChevronUp,
   Globe,
+  Loader2,
   Plus,
+  Sparkles,
   Square,
   Wand2,
   X,
@@ -99,6 +101,8 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
     sendMessage,
     cancelActiveRequest,
     isSending,
+    isEnhancingPrompt,
+    enhanceComposerPrompt,
     generationMode,
     selectedModel,
     setSelectedModel,
@@ -740,35 +744,62 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
               )}
             </div>
 
-            {/* Generate / Stop button */}
-            {isSending ? (
-              <button
-                type="button"
-                onClick={() => void cancelActiveRequest()}
-                aria-label="Stop generation"
-                title="Stop generation"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--sp-danger-soft)',
-                  color: 'var(--sp-danger)',
-                }}
-              >
-                <Square className="h-3 w-3 fill-current" />
-                <span>Stop</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-tour="composer-generate"
-                onClick={() => void sendMessage()}
-                disabled={!canSend}
-                aria-label="Generate"
-                className="sp-accent-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <span>Generate</span>
-                <ArrowUp className="h-3.5 w-3.5" />
-              </button>
-            )}
+            {/* Inbuilt Prompt Generator + Generate / Stop button */}
+            <div className="flex items-center gap-1.5">
+              {!isSending && composerInput.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void enhanceComposerPrompt()}
+                  disabled={isEnhancingPrompt}
+                  aria-label="Enhance prompt"
+                  title="Inbuilt Prompt Generator — turn your words into a detailed studio prompt"
+                  className="sp-hover inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--sp-border-strong)',
+                    backgroundColor: 'var(--sp-surface)',
+                    color: 'var(--sp-accent)',
+                  }}
+                >
+                  {isEnhancingPrompt ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isEnhancingPrompt ? 'Enhancing...' : 'Enhance'}
+                  </span>
+                </button>
+              )}
+
+              {isSending ? (
+                <button
+                  type="button"
+                  onClick={() => void cancelActiveRequest()}
+                  aria-label="Stop generation"
+                  title="Stop generation"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--sp-danger-soft)',
+                    color: 'var(--sp-danger)',
+                  }}
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  <span>Stop</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-tour="composer-generate"
+                  onClick={() => void sendMessage()}
+                  disabled={!canSend}
+                  aria-label="Generate"
+                  className="sp-accent-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <span>Generate</span>
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -82,7 +82,7 @@ export function evaluateLocalAssistantGuard(params: {
       assistantReply:
         `Hey! Welcome to StudioPilot — your creative studio.\n\n` +
         `Tell me what you'd like to create — try ${getSeasonalInspirationLine(params.season)} — or share a rough idea and I'll help bring it to life.\n\n` +
-        `Tip: Open **Prompt Creator** to turn a simple thought into a polished, studio-ready prompt before generating.`,
+        `Tip: Type a simple idea and tap **Enhance** in the chat box to turn it into a studio-ready prompt, or hit **Generate** directly.`,
       suggestedTemplateKeywords: [params.season, 'diwali'],
       showQuickActions: true,
     };
@@ -106,7 +106,7 @@ export function evaluateLocalAssistantGuard(params: {
         `I'm StudioPilot — built to help you turn ideas into crisp, studio-grade visuals.\n\n` +
         `Here's how to get the best results:\n` +
         `• Describe a scene, subject, lighting, or poster text right here\n` +
-        `• Use **Prompt Creator** to expand a short thought into a refined prompt\n` +
+        `• Describe a scene, subject, lighting, or poster text right here (tap **Enhance** to expand it automatically)\n` +
         `• Browse **Explore** for ready-to-customize festival, celebration, and brand templates\n\n` +
         `Share your idea whenever you're ready!`,
       suggestedTemplateKeywords: ['templates'],
@@ -130,7 +130,7 @@ export function evaluateLocalAssistantGuard(params: {
         `• "Cinematic golden-hour view of Vizag RK Beach with calm waves and warm evening lights"\n` +
         `• "Minimalist luxury Diwali greeting with a single antique brass diya on deep indigo silk"\n` +
         `• "Editorial product photograph of a frosted glass perfume bottle on dark basalt stone"\n\n` +
-        `Want to shape your own prompt step by step? Open **Prompt Creator** below, paste a quick idea, and send the polished prompt straight to chat.`,
+        `Type any rough idea in the chat box and tap **Enhance** (or **Generate** directly) to shape it into a studio-ready visual.`,
       suggestedTemplateKeywords: [params.season, 'festival', 'product'],
       showQuickActions: true,
     };
@@ -169,7 +169,7 @@ export function evaluateLocalAssistantGuard(params: {
       shouldEditImage: false,
       assistantReply:
         `I'd love to help create something memorable, though I'll need a little more detail before generating an image.\n\n` +
-        `Try sharing your subject, mood, or occasion — for example: *"A peaceful wooden boat on a misty mountain lake at sunrise"* or *"Modern Diwali poster for a boutique store."* You can also use **Prompt Creator** to craft a clear prompt in seconds.`,
+        `Try sharing your subject, mood, or occasion — for example: *"A peaceful wooden boat on a misty mountain lake at sunrise"* or *"Modern Diwali poster for a boutique store."* You can also tap **Enhance** right inside the chat box to expand a short idea.`,
       suggestedTemplateKeywords: [params.season],
       showQuickActions: true,
     };
