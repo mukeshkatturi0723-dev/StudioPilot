@@ -16,7 +16,7 @@
     "migrate:firestore": "node scripts/migrate-sqlite-to-firestore.mjs"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": "22.x"
   },
   "dependencies": {
     "@fal-ai/client": "^1.11.0-alpha.4",
