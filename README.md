@@ -1,82 +1,65 @@
-# StudioPilot AI — Imagine. Create. Refine.
+# StudioPilot — Imagine. Create. Refine.
 
-**StudioPilot** is a full-stack conversational AI creative studio built for generating, editing, and organizing studio-grade visuals. It pairs a **Gemini intent-planning & prompt-architecture layer** with a **multi-model `fal.ai` execution engine** (`FLUX.1 [schnell]`, `FLUX.1 [dev]`, `Nano Banana 2.1`, and `GPT Image 2` + Edit variants), backed by **Firebase Authentication** (Google + 1-click Guest Mode) and **Cloud Firestore**.
+Hey there! I built **StudioPilot** as a calm, conversational AI creative studio where you can go from a rough two-word idea to a finished poster, invitation, product shot, or edited image in seconds.
 
----
+**Live App:** [https://studiopilot-vinsi.vercel.app](https://studiopilot-vinsi.vercel.app)
 
-## Author & Links
-
-- **Developer:** Mukesh Katturi
-- **Email:** [mukeshkatturi0723@gmail.com](mailto:mukeshkatturi0723@gmail.com)
-- **GitHub:** [https://github.com/mukeshkatturi0723-dev](https://github.com/mukeshkatturi0723-dev)
+Instead of forcing you to learn complicated prompt engineering or fill out long forms, StudioPilot uses **Google Gemini** under the hood to understand what you mean—including the current date (so asking for a *"New Year party invitation"* in December 2026 automatically targets **2027**), whether you're chatting, tweaking the current image, or starting something brand new—and routes your request to the best **`fal.ai`** image model automatically.
 
 ---
 
-## Key Capabilities
+## Why I Built It
 
-- **Intelligent Intent Classification & Prompt Planning (`POST /api/assistant/plan`):**
-  - Powered by **Google Gemini (`gemini-3.5-flash-lite`)** with deterministic fallback guardrails.
-  - Distinguishes greetings, brainstorming, template discovery, and prompt improvements from actual image generation/editing requests so casual chat never wastes generation credits.
-  - Expands short ideas with entity/location/lighting context (e.g., *"RMS Titanic at Vizag RK Beach"*) and surfaces an **Original vs Enhanced prompt + Routing** breakdown in chat.
-- **Deterministic Multi-Model Router (`server/config/modelRegistry.ts`):**
-  - Routes automatically (or manually) across **6 authorized `fal.ai` endpoints** (`fal-ai/flux/schnell`, `fal-ai/flux/dev`, `google/nano-banana-2.1`, `openai/gpt-image-2`, `google/nano-banana-2.1/edit`, `openai/gpt-image-2/edit`) with live SSE queue streaming.
-  - Supports **Try model ▾** directly below generated images to compare outputs across models.
-- **Interactive Before / After Edit Comparison:**
-  - Editing any image (via reference upload, `"Edit"`, or conversational follow-up like *"make it golden hour"*) renders an inline draggable **Before / After comparison slider**, plus a full-screen zoom/pan lightbox viewer.
-- **Curated Explore Gallery (26 Real-Artwork Templates) & Prompt Generator:**
-  - Organized into **4 clean categories**: `Design` (including typography-free visual backdrops), `Festival`, `Celebrations`, and `Others` — with calendar-aware upcoming festival picks.
-  - Clicking any template opens a 1-click **Editable Prompt & Design Studio** (`Customize This Design`, `Create in Your Own Way`, `Generate Similar`) plus the structured **Prompt Generator**.
-- **Minimal 5-Item Workspace Navigation + `Ctrl+K` Command Palette:**
-  - **Home**, **Explore**, **Projects**, **Recent Chats**, and **MySpace** (consolidated Profile, Settings, PWA Install, Clear History, and permanent Delete Account).
-  - Route-level code-splitting (`React.lazy` + `Suspense`), responsive mobile bottom navigation, and full **PWA** installability (`manifest.webmanifest` + `sw.js`).
-- **Security & Cost Safeguards:**
-  - `FAL_KEY`, `GEMINI_API_KEY`, and Firebase Admin credentials stay strictly server-side.
-  - Per-user Firebase ID token verification (`requireFirebaseAuth`), sliding-window rate limiting, SHA-256 duplicate-request locking, and strict `https://` URL sanitization before Firestore persistence.
+Most AI image tools either dump raw, generic results when you type a short human prompt, or overwhelm you with dozens of sliders before you can create anything. I wanted something that feels like chatting with a real creative director:
+
+- Type a quick thought and hit **Generate**, or tap the inbuilt **Enhance** button right inside the chat bar to preview and tweak the expanded prompt first.
+- Keep the conversation going naturally—say *"change the background to royal blue"* or *"add 9:00 PM"* to modify the picture you just made, or switch topics anytime to start a fresh design.
+- Install it on desktop or mobile as a **PWA** and pick up right where you left off with Google Sign-In or 1-click Guest Mode.
 
 ---
 
-## System Architecture
+## What It Can Do
 
-```mermaid
-flowchart LR
-  UI["React 19 + Vite UI (Home, Chat, Explore, MySpace)"] -->|"Ctrl+K / SSE / REST + Firebase ID Token"| API["Express API (/api/* or Vercel Serverless)"]
-  API -->|"1. Classify & Plan"| Gemini["Gemini Creative Assistant (gemini-3.5-flash-lite)"]
-  API -->|"2. Route & Lock"| Router["Model Registry + Duplicate Lock"]
-  Router -->|"3. Stream Queue"| Fal["fal.ai Models (FLUX, Nano Banana 2.1, GPT Image 2)"]
-  API -->|"4. Persist"| DB["Cloud Firestore (Users, Conversations, Projects, Generations)"]
-```
+- **Conversational Gemini NLU & Inbuilt Prompt Enhancer:** Multi-turn chat continuity that knows the difference between casual questions, edits to your current image, and brand-new creations—with date-aware reasoning and zero wasted credits on greetings.
+- **Smart Multi-Model Routing (`fal.ai`):** Automatically picks and falls back across 6 models (`FLUX.1 [schnell]`, `FLUX.1 [dev]`, `Nano Banana 2.1`, `GPT Image 2`, plus `Nano Banana 2.1 Edit` and `GPT Image 2 Edit`) with live SSE progress streaming.
+- **Clean Image Preview & Before/After Slider:** Every generated image gives you quick **Expand**, **Edit**, **Download**, and **Inspect (`!`)** actions—plus a clean full-screen zoom/pan viewer and an inline Before/After comparison slider when editing.
+- **Curated Explore Templates:** 26 ready-to-customize templates across **Design**, **Festival**, **Celebrations**, and **Others**—scroll down from Home or open **Explore** to remix any design in your own words.
+- **Projects, Recent Chats & MySpace:** Organize creations into projects, jump anywhere with `Ctrl+K`, switch Dark/Light themes, and sign in with **Firebase Authentication** (Google Popup or Anonymous Guest upgradeable to Google) backed by **Cloud Firestore**.
+- **Installable PWA:** Works smoothly on desktop and mobile with offline shell caching (`manifest.webmanifest` + `sw.js`).
 
 ---
 
-## Technology Stack
+## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Lucide React
-- **Backend:** Node.js (`>=22.18`), Express, Multer, CORS, dotenv, Vercel Serverless (`api/index.ts`)
-- **AI & Media:** `@fal-ai/client`, Google Gemini API (`gemini-3.5-flash-lite`)
-- **Auth & Database:** Firebase Authentication (Google + Anonymous Guest upgradeable to Google) & Cloud Firestore
+- **Backend:** Node.js, Express, Multer, `esbuild` bundle for Vercel Serverless (`api/index.js`)
+- **AI & Image Generation:** Google Gemini API (`gemini-3.5-flash-lite`) + `@fal-ai/client`
+- **Auth & Database:** Firebase Authentication & Cloud Firestore
 
 ---
 
-## Local Setup
+## Running Locally
 
-1. **Install dependencies:**
+1. **Clone and install dependencies:**
    ```bash
+   git clone https://github.com/mukeshkatturi0723-dev/StudioPilot.git
+   cd StudioPilot
    npm install
    ```
 
-2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and set:
-   - `FAL_KEY` (server-side fal.ai API key)
-   - `GEMINI_API_KEY` (free Google AI Studio key for intent & prompt planning)
-   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`
-   - Optional server-side Firebase Admin credentials (`GOOGLE_APPLICATION_CREDENTIALS` or `FIREBASE_SERVICE_ACCOUNT_JSON`) for Cloud Firestore sync & permanent account deletion.
+2. **Set up `.env`:**
+   Copy `.env.example` to `.env` and fill in your keys:
+   - `FAL_KEY` — your server-side fal.ai API key
+   - `GEMINI_API_KEY` — your Google AI Studio key for intent & prompt planning
+   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` — your Firebase Web App config
+   - Optional: `FIREBASE_SERVICE_ACCOUNT_JSON` (or `GOOGLE_APPLICATION_CREDENTIALS`) for Cloud Firestore sync
 
-3. **Run development servers (frontend + backend):**
+3. **Start both frontend and backend:**
    ```bash
    npm run dev:all
    ```
 
-4. **Typecheck & production build:**
+4. **Typecheck & build for production:**
    ```bash
    npm run typecheck
    npm run build
@@ -84,3 +67,9 @@ flowchart LR
 
 ---
 
+## Author
+
+- **Mukesh Katturi**
+- **Live Demo:** [https://studiopilot-vinsi.vercel.app](https://studiopilot-vinsi.vercel.app)
+- **GitHub:** [https://github.com/mukeshkatturi0723-dev](https://github.com/mukeshkatturi0723-dev)
+- **Email:** [mukeshkatturi0723@gmail.com](mailto:mukeshkatturi0723@gmail.com)
