@@ -3,13 +3,13 @@ import {
   Check,
   Compass,
   FolderOpen,
-  Home,
   MessageSquare,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Search,
+  SquarePen,
   Trash2,
   User,
   X,
@@ -170,14 +170,15 @@ export function LeftSidebar() {
             </button>
           )}
 
-          {/* 1. Home */}
+          {/* 1. New Chat */}
           <button
             type="button"
+            data-tour="new-chat"
             onClick={() => {
               createNewConversation();
               closeMobile();
             }}
-            title="Home"
+            title="New Chat"
             className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
               !leftSidebarOpen ? 'justify-center px-0' : ''
             } ${!isHomeActive ? 'sp-hover' : ''}`}
@@ -187,13 +188,14 @@ export function LeftSidebar() {
               fontWeight: isHomeActive ? 500 : 400,
             }}
           >
-            <Home className="h-4 w-4 shrink-0" style={{ color: isHomeActive ? 'var(--sp-accent)' : undefined }} />
-            {leftSidebarOpen && <span>Home</span>}
+            <SquarePen className="h-4 w-4 shrink-0" style={{ color: isHomeActive ? 'var(--sp-accent)' : undefined }} />
+            {leftSidebarOpen && <span>New Chat</span>}
           </button>
 
           {/* 2. Explore */}
           <button
             type="button"
+            data-tour="explore"
             onClick={() => {
               setActiveView('explore');
               closeMobile();
@@ -215,6 +217,7 @@ export function LeftSidebar() {
           {/* 3. Projects */}
           <button
             type="button"
+            data-tour="projects"
             onClick={() => {
               setActiveView('projects');
               closeMobile();
@@ -423,6 +426,7 @@ export function LeftSidebar() {
         <div className="shrink-0 border-t p-2.5" style={{ borderColor: 'var(--sp-border)' }}>
           <button
             type="button"
+            data-tour="profile-avatar"
             onClick={() => {
               setActiveView('profile');
               closeMobile();

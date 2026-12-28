@@ -1,61 +1,38 @@
 # StudioPilot Production Deployment Guide
 
-## 1. AWS Setup (Cognito + DynamoDB — Zero Changes to FieldFrost)
+## 1. Firebase Setup (Authentication + Cloud Firestore)
 
-A dedicated CloudFormation template is provided at [infra/studiopilot-aws.yaml](infra/studiopilot-aws.yaml). It:
-- Adds a **separate public SPA App Client** (`studiopilot-prod-spa-client`, no secret) inside the existing Cognito User Pool `ap-south-1_rg8AO3qwX` (**does NOT modify or delete FieldFrost resources**).
-- Creates a **dedicated DynamoDB table** (`studiopilot-prod`, `PAY_PER_REQUEST`, SSE encryption, `DeletionPolicy: Retain`).
+StudioPilot uses **Firebase Authentication** (Google Sign-In + Anonymous Guest Mode with account linking) and **Cloud Firestore**.
 
-### Deploy AWS Stack (use IAM SSO profile, NOT root!)
-```powershell
-# 1. Sign in via your existing SSO profile
-aws sso login --profile AdministratorAccess-463203688204
-
-# 2. Verify identity (confirm NOT :root)
-aws sts get-caller-identity --profile AdministratorAccess-463203688204 --region ap-south-1
-
-# 3. Inspect existing Cognito pool email configuration (read-only)
-aws cognito-idp describe-user-pool --user-pool-id ap-south-1_rg8AO3qwX --region ap-south-1 --profile AdministratorAccess-463203688204 --query "UserPool.{Name:Name,AutoVerified:AutoVerifiedAttributes,EmailConfig:EmailConfiguration,Policies:Policies}"
-
-# 4. Deploy dedicated StudioPilot stack
-aws cloudformation deploy `
-  --template-file infra/studiopilot-aws.yaml `
-  --stack-name studiopilot-prod `
-  --region ap-south-1 `
-  --profile AdministratorAccess-463203688204 `
-  --parameter-overrides ExistingCognitoUserPoolId=ap-south-1_rg8AO3qwX EnvironmentName=prod
-
-# 5. Read outputs (StudioPilotCognitoClientId & DynamoDbTableName)
-aws cloudformation describe-stacks `
-  --stack-name studiopilot-prod `
-  --region ap-south-1 `
-  --profile AdministratorAccess-463203688204 `
-  --query "Stacks[0].Outputs"
-```
-
-> **Windows TLS Note**: If `aws` CLI reports `SSL: CERTIFICATE_VERIFY_FAILED`, check whether an antivirus/HTTPS proxy root CA is installed in Windows Certificate Manager and export that root CA to a `.pem` file, then set `$env:AWS_CA_BUNDLE="C:\path\to\root-ca.pem"`. Never disable TLS verification.
+1. **Enable Auth Providers** in [Firebase Console](https://console.firebase.google.com/project/studiopilot-7a0b9/authentication/providers):
+   - **Google** (enabled)
+   - **Anonymous** (enabled)
+2. **Add Authorized Domains** in **Firebase Console → Authentication → Settings → Authorized domains** (without `https://`, port, or path):
+   - `studiopilot-vinsi.vercel.app`
+   - `localhost`
+   - `studiopilot-7a0b9.firebaseapp.com`
+   - Any custom or preview domain you deploy to
+3. **Deploy Firestore Rules & Indexes** (optional via CLI):
+   ```bash
+   npx firebase-tools@latest deploy --only firestore:rules,firestore:indexes --project studiopilot-7a0b9
+   ```
 
 ---
 
-## 2. GitHub & Vercel Deployment
+## 2. Vercel Deployment
 
 ### Environment Variables in Vercel Project Settings
-Add these values directly in **Vercel Dashboard → Project Settings → Environment Variables** (never commit secrets):
+Add these values in **Vercel Dashboard → Project Settings → Environment Variables** (never commit `.env` or service account files):
 
-**Frontend (Vite build-time)**:
-- `VITE_AWS_REGION` = `ap-south-1`
-- `VITE_COGNITO_USER_POOL_ID` = `ap-south-1_rg8AO3qwX`
-- `VITE_COGNITO_USER_POOL_CLIENT_ID` = `<StudioPilotCognitoClientId output>`
+**Frontend (Vite build-time — redeploy after changing):**
+- `VITE_FIREBASE_API_KEY` = your Firebase Web App API key
+- `VITE_FIREBASE_AUTH_DOMAIN` = `studiopilot-7a0b9.firebaseapp.com`
+- `VITE_FIREBASE_PROJECT_ID` = `studiopilot-7a0b9`
+- `VITE_FIREBASE_APP_ID` = your Firebase Web App ID
 
-**Backend (Serverless runtime)**:
-- `FAL_KEY` = `<your fal.ai API key>`
-- `AWS_REGION` = `ap-south-1`
-- `COGNITO_USER_POOL_ID` = `ap-south-1_rg8AO3qwX`
-- `COGNITO_CLIENT_ID` = `<StudioPilotCognitoClientId output>`
-- `DB_PROVIDER` = `dynamodb`
-- `DYNAMODB_TABLE_NAME` = `studiopilot-prod`
-- `AWS_ACCESS_KEY_ID` = `<least-privilege IAM user scoped ONLY to studiopilot-prod DynamoDB table>`
-- `AWS_SECRET_ACCESS_KEY` = `<secret for that scoped IAM user>`
-- `CORS_ORIGIN` = `https://<your-production-domain>`
-
-*(Important: On Vercel serverless, **never** set `DB_PROVIDER=sqlite` for production persistence.)*
+**Backend (Serverless runtime):**
+- `FAL_KEY` = your `fal.ai` API key
+- `GEMINI_API_KEY` = your Google AI Studio API key (optional, for Gemini NLU & prompt enhancer)
+- `FIREBASE_PROJECT_ID` = `studiopilot-7a0b9`
+- `FIREBASE_SERVICE_ACCOUNT_JSON` = raw or base64-encoded Firebase service account JSON (or set `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`)
+- `CORS_ORIGIN` = `https://studiopilot-vinsi.vercel.app` (Vercel preview/production URLs are also added automatically)

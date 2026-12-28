@@ -44,7 +44,7 @@ export function FirstVisitWelcome() {
       />
 
       <div className="relative z-10 flex w-full max-w-2xl flex-col">
-        <div className="flex flex-col items-center text-center">
+        <div className="animate-logo-reveal flex flex-col items-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
 
           <h1

@@ -11,9 +11,9 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  ChevronUp,
-  Globe,
   Loader2,
+  Mic,
+  MicOff,
   Plus,
   Sparkles,
   Square,
@@ -22,14 +22,7 @@ import {
 } from 'lucide-react';
 import { getFriendlyModelName, MODEL_OPTIONS } from '../../data/suggestions';
 import { useStudio } from '../../state/StudioContext';
-import type {
-  AspectRatioOption,
-  GenerationSettings,
-  OutputFormatOption,
-  QualityTier,
-  ResolutionTier,
-  ThinkingLevel,
-} from '../../types/studio';
+import type { AspectRatioOption, GenerationSettings } from '../../types/studio';
 import { AttachmentPreview } from '../workspace/AttachmentPreview';
 
 const ROTATING_PLACEHOLDERS = [
@@ -59,9 +52,6 @@ const ALL_RATIOS: AspectRatioOption[] = [
   '9:16',
   '21:9',
 ];
-
-const RESOLUTIONS: ResolutionTier[] = ['1K', '2K', '4K'];
-const THINKING_LEVELS: ThinkingLevel[] = ['minimal', 'medium', 'high'];
 
 const T2I_MODELS = MODEL_OPTIONS.filter((m) => m.category === 'text-to-image');
 const EDIT_MODELS = MODEL_OPTIONS.filter((m) => m.category === 'image-edit');
@@ -108,22 +98,94 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
     setSelectedModel,
     settings,
     updateSettings,
-    preferences,
-    saveCurrentAsDefaults,
+    showToast,
   } = useStudio();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const modelMenuRef = useRef<HTMLDivElement | null>(null);
   const ratioMenuRef = useRef<HTMLDivElement | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [ratioMenuOpen, setRatioMenuOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(() =>
     Math.floor(Math.random() * ROTATING_PLACEHOLDERS.length)
   );
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const toggleVoiceInput = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        continuous: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        continuous: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+
+    const SpeechRecognitionCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      showToast('Voice input is not supported in this browser.', 'info');
+      return;
+    }
+
+    const baseText = composerInput.trim();
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0]?.transcript ?? '';
+      }
+      const clean = transcript.trim();
+      setComposerInput(baseText ? `${baseText} ${clean}` : clean);
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+      showToast('Could not capture voice. Please check microphone permissions.', 'error');
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    setIsListening(true);
+    recognition.start();
+  };
 
   // Rotate random prompt inspiration inside the prompt textarea placeholder
   useEffect(() => {
@@ -157,12 +219,6 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
     !isSending &&
     !isUploading &&
     !hasUploadError;
-
-  const differsFromDefault =
-    selectedModel !== preferences.defaultModel ||
-    settings.aspectRatio !== preferences.defaultAspectRatio ||
-    settings.quality !== preferences.defaultQuality ||
-    settings.resolution !== preferences.defaultResolution;
 
   // Auto-grow textarea height smoothly
   useEffect(() => {
@@ -239,13 +295,6 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
       void addAttachments(e.dataTransfer.files);
     }
   };
-
-  const hasAdvancedControls =
-    currentModel.supportsResolution ||
-    currentModel.supportsQualityTier ||
-    currentModel.supportsThinkingLevel ||
-    currentModel.supportsWebSearch ||
-    currentModel.supportedOutputFormats.length > 1;
 
   return (
     <div className={embedded ? 'w-full' : 'shrink-0 px-4 pb-3 pt-1.5 sm:px-8 sm:pb-4'}>
@@ -359,188 +408,9 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
             />
           </div>
 
-          {/* Expandable Advanced Settings Panel */}
-          {advancedOpen && hasAdvancedControls && (
-            <div
-              className="animate-fade-in border-t px-4 py-3.5"
-              style={{
-                borderColor: 'var(--sp-border)',
-                backgroundColor: 'var(--sp-surface)',
-              }}
-            >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {currentModel.supportsQualityTier && (
-                  <label className="space-y-1.5">
-                    <span
-                      className="block text-[11px] font-medium"
-                      style={{ color: 'var(--sp-text-secondary)' }}
-                    >
-                      Image quality
-                    </span>
-                    <select
-                      value={settings.quality}
-                      onChange={(e) =>
-                        updateSettings({ quality: e.target.value as QualityTier })
-                      }
-                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                      style={{
-                        backgroundColor: 'var(--sp-elevated)',
-                        borderColor: 'var(--sp-border)',
-                        color: 'var(--sp-text)',
-                      }}
-                    >
-                      <option value="draft">Draft — Fast & light</option>
-                      <option value="standard">Standard — Balanced</option>
-                      <option value="high">High — Fine detail</option>
-                    </select>
-                  </label>
-                )}
-
-                {currentModel.supportsResolution && (
-                  <label className="space-y-1.5">
-                    <span
-                      className="block text-[11px] font-medium"
-                      style={{ color: 'var(--sp-text-secondary)' }}
-                    >
-                      Resolution
-                    </span>
-                    <select
-                      value={settings.resolution}
-                      onChange={(e) =>
-                        updateSettings({ resolution: e.target.value as ResolutionTier })
-                      }
-                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                      style={{
-                        backgroundColor: 'var(--sp-elevated)',
-                        borderColor: 'var(--sp-border)',
-                        color: 'var(--sp-text)',
-                      }}
-                    >
-                      {RESOLUTIONS.map((res) => (
-                        <option key={res} value={res}>
-                          {res}{res === '1K' ? ' — Standard' : res === '2K' ? ' — Crisp' : ' — Ultra'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                {currentModel.supportsThinkingLevel && (
-                  <label className="space-y-1.5">
-                    <span
-                      className="block text-[11px] font-medium"
-                      style={{ color: 'var(--sp-text-secondary)' }}
-                    >
-                      Thinking level
-                    </span>
-                    <select
-                      value={settings.thinkingLevel}
-                      onChange={(e) =>
-                        updateSettings({
-                          thinkingLevel: e.target.value as ThinkingLevel,
-                        })
-                      }
-                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                      style={{
-                        backgroundColor: 'var(--sp-elevated)',
-                        borderColor: 'var(--sp-border)',
-                        color: 'var(--sp-text)',
-                      }}
-                    >
-                      {THINKING_LEVELS.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl === 'minimal'
-                            ? 'Minimal — Quick'
-                            : lvl === 'medium'
-                              ? 'Medium — Balanced'
-                              : 'High — Careful layout'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                <label className="space-y-1.5">
-                  <span
-                    className="block text-[11px] font-medium"
-                    style={{ color: 'var(--sp-text-secondary)' }}
-                  >
-                    File format
-                  </span>
-                  <select
-                    value={settings.outputFormat}
-                    onChange={(e) =>
-                      updateSettings({
-                        outputFormat: e.target.value as OutputFormatOption,
-                      })
-                    }
-                    className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                    style={{
-                      backgroundColor: 'var(--sp-elevated)',
-                      borderColor: 'var(--sp-border)',
-                      color: 'var(--sp-text)',
-                    }}
-                  >
-                    {currentModel.supportedOutputFormats.map((fmt) => (
-                      <option key={fmt} value={fmt}>
-                        {fmt.toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                {currentModel.supportsWebSearch && (
-                  <div className="flex items-end">
-                    <label
-                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-1.5 text-xs"
-                      style={{
-                        backgroundColor: 'var(--sp-elevated)',
-                        borderColor: 'var(--sp-border)',
-                        color: 'var(--sp-text)',
-                      }}
-                      title="Allows compatible models to check current real-world references online."
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <Globe className="h-3.5 w-3.5" style={{ color: 'var(--sp-accent)' }} />
-                        Web search
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={settings.enableWebSearch}
-                        onChange={(e) =>
-                          updateSettings({ enableWebSearch: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5"
-                        style={{ accentColor: 'var(--sp-accent)' }}
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span style={{ color: 'var(--sp-text-muted)' }}>
-                  {currentModel.id === 'auto'
-                    ? 'StudioPilot selects the most suitable model for your creative request.'
-                    : `Showing options supported by ${currentModel.name}.`}
-                </span>
-                {differsFromDefault && (
-                  <button
-                    type="button"
-                    onClick={saveCurrentAsDefaults}
-                    className="font-medium transition-opacity hover:opacity-80"
-                    style={{ color: 'var(--sp-accent)' }}
-                  >
-                    Save as default
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Bottom Control Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5 pt-2">
-            <div className="flex flex-wrap items-center gap-1">
+          {/* Bottom Control Row — single clean row on mobile & web */}
+          <div className="flex items-center justify-between gap-1.5 px-2.5 pb-2.5 pt-1.5 sm:px-3">
+            <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
               {/* Integrated Attachment (+) */}
               <input
                 ref={fileInputRef}
@@ -556,14 +426,14 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
                 onClick={() => fileInputRef.current?.click()}
                 aria-label="Attach reference image"
                 title="Attach reference image"
-                className="sp-hover flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+                className="sp-hover flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors"
                 style={{ color: 'var(--sp-text-secondary)' }}
               >
                 <Plus className="h-4 w-4" />
               </button>
 
               {/* Model selector dropdown */}
-              <div ref={modelMenuRef} className="relative">
+              <div ref={modelMenuRef} className="relative min-w-0">
                 <button
                   type="button"
                   data-tour="composer-model"
@@ -573,11 +443,11 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
                   }}
                   aria-haspopup="listbox"
                   aria-expanded={modelMenuOpen}
-                  className="sp-hover inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors"
+                  className="sp-hover inline-flex h-8 max-w-[126px] items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors sm:max-w-none sm:gap-1.5 sm:px-2.5"
                   style={{ color: 'var(--sp-text-secondary)' }}
                 >
-                  <span>{getFriendlyModelName(selectedModel)}</span>
-                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                  <span className="truncate">{getFriendlyModelName(selectedModel)}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 </button>
 
                 {modelMenuOpen && (
@@ -719,41 +589,18 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
                   </div>
                 )}
               </div>
-
-              {/* Advanced settings toggle arrow */}
-              {hasAdvancedControls && (
-                <button
-                  type="button"
-                  data-tour="composer-advanced"
-                  onClick={() => setAdvancedOpen(!advancedOpen)}
-                  aria-expanded={advancedOpen}
-                  aria-label="Toggle advanced settings"
-                  title="Advanced settings"
-                  className="sp-hover inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs transition-colors"
-                  style={{
-                    color: advancedOpen ? 'var(--sp-accent)' : 'var(--sp-text-muted)',
-                  }}
-                >
-                  <span className="hidden sm:inline">Options</span>
-                  {advancedOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              )}
             </div>
 
-            {/* Inbuilt Prompt Generator + Generate / Stop button */}
-            <div className="flex items-center gap-1.5">
+            {/* Enhance + Voice + Generate / Stop */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {!isSending && composerInput.trim().length > 0 && (
                 <button
                   type="button"
                   onClick={() => void enhanceComposerPrompt()}
                   disabled={isEnhancingPrompt}
                   aria-label="Enhance prompt"
-                  title="Inbuilt Prompt Generator — turn your words into a detailed studio prompt"
-                  className="sp-hover inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors disabled:opacity-50"
+                  title="Enhance prompt"
+                  className="sp-hover inline-flex h-8 w-8 items-center justify-center rounded-full border text-xs font-medium transition-colors disabled:opacity-50 sm:w-auto sm:gap-1.5 sm:rounded-lg sm:px-2.5"
                   style={{
                     borderColor: 'var(--sp-border-strong)',
                     backgroundColor: 'var(--sp-surface)',
@@ -771,20 +618,38 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
                 </button>
               )}
 
+              {!isSending && (
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  aria-label={isListening ? 'Stop voice input' : 'Voice input'}
+                  title={isListening ? 'Listening... tap to stop' : 'Speak your prompt'}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    isListening ? 'animate-pulse' : 'sp-hover'
+                  }`}
+                  style={{
+                    backgroundColor: isListening ? 'var(--sp-danger-soft)' : undefined,
+                    color: isListening ? 'var(--sp-danger)' : 'var(--sp-text-secondary)',
+                  }}
+                >
+                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+              )}
+
               {isSending ? (
                 <button
                   type="button"
                   onClick={() => void cancelActiveRequest()}
                   aria-label="Stop generation"
                   title="Stop generation"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-opacity hover:opacity-90 sm:rounded-lg"
                   style={{
                     backgroundColor: 'var(--sp-danger-soft)',
                     color: 'var(--sp-danger)',
                   }}
                 >
                   <Square className="h-3 w-3 fill-current" />
-                  <span>Stop</span>
+                  <span className="hidden sm:inline">Stop</span>
                 </button>
               ) : (
                 <button
@@ -793,10 +658,11 @@ export function ChatComposer({ embedded = false }: { embedded?: boolean } = {}) 
                   onClick={() => void sendMessage()}
                   disabled={!canSend}
                   aria-label="Generate"
-                  className="sp-accent-btn inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-35"
+                  title="Generate"
+                  className="sp-accent-btn inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-35 sm:w-auto sm:gap-1.5 sm:rounded-lg sm:px-3.5"
                 >
-                  <span>Generate</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Generate</span>
+                  <ArrowUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
               )}
             </div>

@@ -3,18 +3,13 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Download,
   Loader2,
   LogIn,
   LogOut,
-  Mail,
   Monitor,
   Moon,
-  RefreshCw,
   RotateCcw,
-  ShieldCheck,
   Snowflake,
   Sparkles,
   Sun,
@@ -22,24 +17,14 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { MODEL_OPTIONS } from '../../data/suggestions';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { apiClient } from '../../services/apiClient';
 import { useStudio } from '../../state/StudioContext';
-import type {
-  AspectRatioOption,
-  AuthorizedModelId,
-  QualityTier,
-  ResolutionTier,
-  ThemePreference,
-} from '../../types/studio';
+import type { ThemePreference } from '../../types/studio';
 import { InstallAppModal } from '../layout/InstallAppModal';
 
-const LANGUAGE_OPTIONS = ['English', 'Telugu', 'Hindi', 'Tamil', 'Kannada'];
-const ASPECT_OPTIONS: AspectRatioOption[] = ['auto', '1:1', '4:5', '3:4', '4:3', '3:2', '2:3', '16:9', '9:16'];
-
 /**
- * Single canonical MySpace view consolidating Profile, Settings, PWA Install,
+ * Single canonical MySpace view consolidating Profile, Appearance, PWA Install,
  * and confirmed Account Actions (Sign Out, Clear Chat History, Delete Account).
  */
 export function MySpaceView() {
@@ -55,13 +40,8 @@ export function MySpaceView() {
     setReducedMotion,
     setWinterMode,
     winterModeActive,
-    updatePreferences,
     reopenOnboarding,
     clearAllConversations,
-    generationMode,
-    setGenerationMode,
-    backendHealth,
-    refreshBackendHealth,
     openAuth,
     updateProfileName,
     completeAuthSignIn,
@@ -75,7 +55,6 @@ export function MySpaceView() {
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [upgrading, setUpgrading] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
 
   // Explicit confirmation dialogs for destructive account actions
@@ -206,14 +185,52 @@ export function MySpaceView() {
                 </div>
               )}
               <div>
-                <h2 className="text-base font-semibold" style={{ color: 'var(--sp-text)' }}>
-                  {user ? user.name : 'Not Signed In'}
-                </h2>
+                {editingName && user ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveName();
+                      }}
+                      className="min-w-0 rounded-lg border px-2.5 py-1 text-sm font-semibold focus:outline-none"
+                      style={{ backgroundColor: 'var(--sp-surface)', borderColor: 'var(--sp-accent-border)', color: 'var(--sp-text)' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveName()}
+                      className="sp-accent-btn flex h-7 w-7 items-center justify-center rounded-lg"
+                      aria-label="Save display name"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--sp-text)' }}>
+                      {user ? user.name : 'Not Signed In'}
+                    </h2>
+                    {user && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNameInput(user.name);
+                          setEditingName(true);
+                        }}
+                        className="text-[11px] font-medium hover:opacity-80"
+                        style={{ color: 'var(--sp-accent)' }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                )}
                 <p className="mt-0.5 text-xs" style={{ color: 'var(--sp-text-muted)' }}>
                   {user
                     ? isGuest
-                      ? 'Firebase Anonymous Guest session'
-                      : `${user.email} · Verified via Firebase`
+                      ? 'Guest session'
+                      : user.email
                     : 'Sign in with Google or continue as Guest'}
                 </p>
               </div>
@@ -231,98 +248,34 @@ export function MySpaceView() {
             )}
           </div>
 
-          <dl className="grid grid-cols-1 gap-3 border-t pt-4 text-xs sm:grid-cols-2" style={{ borderColor: 'var(--sp-border)' }}>
-            <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--sp-surface)' }}>
-              <dt className="flex items-center justify-between text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>
-                <span>Display name</span>
-                {user && !editingName && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNameInput(user.name);
-                      setEditingName(true);
-                    }}
-                    className="font-medium hover:opacity-80"
-                    style={{ color: 'var(--sp-accent)' }}
-                  >
-                    Edit
-                  </button>
-                )}
-              </dt>
-              {editingName && user ? (
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleSaveName();
-                    }}
-                    className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs focus:outline-none"
-                    style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-accent-border)', color: 'var(--sp-text)' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveName()}
-                    className="sp-accent-btn flex h-6 w-6 items-center justify-center rounded-md"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <dd className="mt-1 font-medium" style={{ color: 'var(--sp-text)' }}>
-                  {user ? user.name : 'Not set'}
-                </dd>
-              )}
-            </div>
-
-            <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--sp-surface)' }}>
-              <dt className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>
-                <Mail className="h-3 w-3" /> Email address
-              </dt>
-              <dd className="mt-1 font-medium" style={{ color: 'var(--sp-text)' }}>
-                {user?.email || (isGuest ? 'None (Guest Mode)' : 'Not signed in')}
-              </dd>
-            </div>
-
-            <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--sp-surface)' }}>
-              <dt className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>
-                <ShieldCheck className="h-3 w-3" /> Account status
-              </dt>
-              <dd className="mt-1 font-medium" style={{ color: user && !isGuest ? 'var(--sp-success)' : 'var(--sp-text)' }}>
-                {user
-                  ? isGuest
-                    ? 'Guest (Link Google to keep)'
-                    : 'Google Verified'
-                  : 'Signed out'}
-              </dd>
-            </div>
-
-            <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--sp-surface)' }}>
-              <dt className="flex items-center justify-between text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>
-                <span>Workspace activity</span>
-                {allCreations.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('creations')}
-                    className="font-medium hover:opacity-80"
-                    style={{ color: 'var(--sp-accent)' }}
-                  >
-                    View gallery →
-                  </button>
-                )}
-              </dt>
-              <dd className="mt-1 font-medium" style={{ color: 'var(--sp-text)' }}>
-                {allCreations.length} creations · {projects.length} projects · {authConfig.dbPersistentCloud ? 'Cloud synced' : 'Local'}
-              </dd>
-            </div>
-          </dl>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-xs"
+            style={{ borderColor: 'var(--sp-border)' }}
+          >
+            <span style={{ color: 'var(--sp-text-secondary)' }}>
+              {allCreations.length} creations · {projects.length} projects · {authConfig.dbPersistentCloud ? 'Cloud synced' : 'Local'}
+            </span>
+            {allCreations.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveView('creations')}
+                className="font-medium hover:opacity-80"
+                style={{ color: 'var(--sp-accent)' }}
+              >
+                View gallery →
+              </button>
+            )}
+          </div>
         </section>
 
         {/* 2. SETTINGS */}
-        <section className="space-y-5 border-b pb-7" style={{ borderColor: 'var(--sp-border)' }}>
+        <section
+          data-tour="appearance-settings"
+          className="space-y-5 border-b pb-7"
+          style={{ borderColor: 'var(--sp-border)' }}
+        >
           <h2 className="text-sm font-semibold" style={{ color: 'var(--sp-text)' }}>
-            Appearance & Preferences
+            Appearance
           </h2>
 
           <div className="space-y-3">
@@ -387,98 +340,6 @@ export function MySpaceView() {
                 className="h-4 w-4"
                 style={{ accentColor: 'var(--sp-accent)' }}
               />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium" style={{ color: 'var(--sp-text)' }}>Notifications</p>
-                <p className="text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>Subtle feedback when generation finishes or encounters an error.</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={preferences.notificationsEnabled}
-                onChange={(e) => updatePreferences({ notificationsEnabled: e.target.checked })}
-                className="h-4 w-4"
-                style={{ accentColor: 'var(--sp-accent)' }}
-              />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium" style={{ color: 'var(--sp-text)' }}>Remember last-used generation settings</p>
-                <p className="text-[11px]" style={{ color: 'var(--sp-text-muted)' }}>Keep your previous model and ratio across new creations.</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={preferences.rememberLastUsed}
-                onChange={(e) => updatePreferences({ rememberLastUsed: e.target.checked })}
-                className="h-4 w-4"
-                style={{ accentColor: 'var(--sp-accent)' }}
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="block text-xs" style={{ color: 'var(--sp-text-secondary)' }}>Default model</span>
-              <select
-                value={preferences.defaultModel}
-                onChange={(e) => updatePreferences({ defaultModel: e.target.value as 'auto' | AuthorizedModelId })}
-                className="w-full rounded-xl border px-3 py-2 text-xs font-medium focus:outline-none"
-                style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-              >
-                {MODEL_OPTIONS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </label>
-
-            <label className="space-y-1.5">
-              <span className="block text-xs" style={{ color: 'var(--sp-text-secondary)' }}>Default aspect ratio</span>
-              <select
-                value={preferences.defaultAspectRatio}
-                onChange={(e) => updatePreferences({ defaultAspectRatio: e.target.value as AspectRatioOption })}
-                className="w-full rounded-xl border px-3 py-2 text-xs font-medium focus:outline-none"
-                style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-              >
-                {ASPECT_OPTIONS.map((r) => <option key={r} value={r}>{r === 'auto' ? 'Auto' : r}</option>)}
-              </select>
-            </label>
-
-            <label className="space-y-1.5">
-              <span className="block text-xs" style={{ color: 'var(--sp-text-secondary)' }}>Default quality</span>
-              <select
-                value={preferences.defaultQuality}
-                onChange={(e) => updatePreferences({ defaultQuality: e.target.value as QualityTier })}
-                className="w-full rounded-xl border px-3 py-2 text-xs font-medium focus:outline-none"
-                style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-              >
-                <option value="draft">Draft</option>
-                <option value="standard">Standard</option>
-                <option value="high">High</option>
-              </select>
-            </label>
-
-            <label className="space-y-1.5">
-              <span className="block text-xs" style={{ color: 'var(--sp-text-secondary)' }}>Default resolution / language</span>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={preferences.defaultResolution}
-                  onChange={(e) => updatePreferences({ defaultResolution: e.target.value as ResolutionTier })}
-                  className="w-full rounded-xl border px-2.5 py-2 text-xs font-medium focus:outline-none"
-                  style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-                >
-                  <option value="1K">1K</option>
-                  <option value="2K">2K</option>
-                  <option value="4K">4K</option>
-                </select>
-                <select
-                  value={preferences.language}
-                  onChange={(e) => updatePreferences({ language: e.target.value })}
-                  className="w-full rounded-xl border px-2.5 py-2 text-xs font-medium focus:outline-none"
-                  style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-                >
-                  {LANGUAGE_OPTIONS.map((lang) => <option key={lang} value={lang}>{lang}</option>)}
-                </select>
-              </div>
             </label>
           </div>
         </section>
@@ -604,45 +465,7 @@ export function MySpaceView() {
               <RotateCcw className="h-3.5 w-3.5" />
               Replay intro tour
             </button>
-
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs font-medium"
-              style={{ color: 'var(--sp-text-muted)' }}
-            >
-              Advanced
-              {advancedOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </button>
           </div>
-
-          {advancedOpen && (
-            <div className="animate-fade-in space-y-3 rounded-xl border p-4 text-xs" style={{ backgroundColor: 'var(--sp-surface)', borderColor: 'var(--sp-border)' }}>
-              <div className="flex items-center justify-between">
-                <span style={{ color: 'var(--sp-text-secondary)' }}>Backend status</span>
-                <div className="flex items-center gap-2">
-                  <span style={{ color: backendHealth.connected ? 'var(--sp-success)' : 'var(--sp-danger)' }}>
-                    {backendHealth.connected ? 'Connected' : 'Offline'}
-                  </span>
-                  <button type="button" onClick={() => void refreshBackendHealth()} className="sp-hover rounded p-1" aria-label="Refresh">
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span style={{ color: 'var(--sp-text-secondary)' }}>Generation engine</span>
-                <select
-                  value={generationMode}
-                  onChange={(e) => setGenerationMode(e.target.value as 'standard' | 'agent')}
-                  className="rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                  style={{ backgroundColor: 'var(--sp-elevated-solid)', borderColor: 'var(--sp-border)', color: 'var(--sp-text)' }}
-                >
-                  <option value="standard">Standard Model API</option>
-                  <option value="agent">Optional Agent SDK</option>
-                </select>
-              </div>
-            </div>
-          )}
         </section>
       </div>
 

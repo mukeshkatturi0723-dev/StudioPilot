@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Command, Download, Eraser, Loader2, Menu, Moon, Sun } from 'lucide-react';
 import { AuthModal } from './components/auth/AuthModal';
 import { FirstVisitWelcome } from './components/auth/FirstVisitWelcome';
+import { StudioLogo } from './components/brand/StudioLogo';
 import { ChatComposer } from './components/chat/ChatComposer';
 import { MessageList } from './components/chat/MessageList';
 import { HomeLanding } from './components/home/HomeLanding';
@@ -53,6 +54,12 @@ function StudioWorkspace() {
   const pwa = usePwaInstall();
   const [installModalOpen, setInstallModalOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [openingSplash, setOpeningSplash] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpeningSplash(false), 650);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Global Cmd+K / Ctrl+K command palette shortcut
   useEffect(() => {
@@ -75,14 +82,19 @@ function StudioWorkspace() {
     setInstallModalOpen(true);
   };
 
-  if (authLoading) {
+  if (authLoading || openingSplash) {
     return (
       <div
-        className="flex min-h-dvh w-full flex-col items-center justify-center gap-3"
+        className="flex min-h-dvh w-full flex-col items-center justify-center gap-5 px-6"
         style={{ backgroundColor: 'var(--sp-bg)', color: 'var(--sp-text-secondary)' }}
       >
-        <Loader2 className="h-6 w-6 animate-spin" style={{ color: 'var(--sp-accent)' }} />
-        <p className="text-xs">Restoring your StudioPilot session...</p>
+        <div className="animate-logo-reveal flex flex-col items-center gap-4">
+          <StudioLogo variant="stacked" size="lg" showTagline />
+        </div>
+        <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--sp-text-muted)' }}>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--sp-accent)' }} />
+          <span>{authLoading ? 'Restoring your StudioPilot session...' : 'Preparing your workspace...'}</span>
+        </div>
       </div>
     );
   }

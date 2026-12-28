@@ -26,6 +26,7 @@ export function StudioMark({ className = 'h-7 w-7' }: { className?: string }) {
     <svg
       viewBox="0 0 64 64"
       fill="none"
+      shapeRendering="geometricPrecision"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
@@ -83,13 +84,13 @@ export function StudioLogo({
   className = '',
 }: StudioLogoProps) {
   const markSize =
-    size === 'lg' ? 'h-14 w-14 sm:h-16 sm:w-16' : size === 'sm' ? 'h-6 w-6' : 'h-9 w-9';
+    size === 'lg' ? 'h-11 w-11 sm:h-15 sm:w-15' : size === 'sm' ? 'h-6 w-6' : 'h-8 w-8';
   const wordSize =
     size === 'lg'
-      ? 'text-[34px] sm:text-[42px] font-bold tracking-[-0.03em]'
+      ? 'text-[27px] sm:text-[40px] font-bold tracking-[-0.03em]'
       : size === 'sm'
-        ? 'text-[16px] font-bold tracking-[-0.025em]'
-        : 'text-[20px] font-bold tracking-[-0.025em]';
+        ? 'text-[15px] font-bold tracking-[-0.025em]'
+        : 'text-[19px] font-bold tracking-[-0.025em]';
 
   const studioColor =
     themeOverride === 'light'
@@ -116,18 +117,18 @@ export function StudioLogo({
   if (variant === 'stacked') {
     return (
       <div
-        className={`inline-flex flex-col items-center text-center select-none ${
+        className={`inline-flex max-w-full flex-col items-center text-center select-none ${
           subtle ? 'opacity-85' : ''
         } ${className}`}
       >
-        <div className="flex items-center gap-3.5 sm:gap-4">
-          <StudioMark className={markSize} />
+        <div className="flex items-center gap-2.5 sm:gap-4">
+          <StudioMark className={`${markSize} shrink-0`} />
           <span
             aria-hidden="true"
-            className={size === 'lg' ? 'h-11 w-px' : 'h-8 w-px'}
+            className={size === 'lg' ? 'h-8 w-px shrink-0 sm:h-11' : 'h-7 w-px shrink-0 sm:h-8'}
             style={{ backgroundColor: 'var(--sp-border-strong)' }}
           />
-          <div className="text-left leading-none">
+          <div className="min-w-0 text-left leading-none">
             <span className={`block leading-none ${wordSize}`}>
               <span style={{ color: studioColor }}>Studio</span>
               <span className="bg-clip-text text-transparent" style={{ backgroundImage: pilotGradient }}>
@@ -136,8 +137,8 @@ export function StudioLogo({
             </span>
             {showTagline && (
               <p
-                className={`mt-1.5 font-medium tracking-[0.16em] ${
-                  size === 'lg' ? 'text-xs sm:text-[13px]' : 'text-[10px]'
+                className={`mt-1 font-medium tracking-[0.12em] sm:mt-1.5 sm:tracking-[0.16em] ${
+                  size === 'lg' ? 'text-[10px] sm:text-[13px]' : 'text-[10px]'
                 }`}
                 style={{ color: 'var(--sp-text-secondary)' }}
               >

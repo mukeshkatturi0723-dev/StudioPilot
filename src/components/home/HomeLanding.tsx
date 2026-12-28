@@ -68,29 +68,26 @@ export function HomeLanding() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-5 sm:px-8">
-      {/* First-screen AI Agent Hero: spacious, calm, uncrowded on mobile & desktop */}
-      <section className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-between py-10 sm:py-14">
-        <div className="h-2 sm:h-6" />
-
-        {/* Center-top: Logo + Prompt Heading */}
-        <div className="animate-fade-in flex flex-col items-center text-center">
+    <div className="flex-1 overflow-y-auto px-3 sm:px-8">
+      {/* First-screen AI Agent Hero: upper brand header, open middle breathing space, bottom-docked Antigravity-style prompt bar */}
+      <section className="mx-auto flex h-full min-h-[460px] max-w-4xl flex-col items-center pb-2 pt-6 sm:pb-5 sm:pt-12">
+        {/* Upper brand & prompt heading */}
+        <div className="animate-logo-reveal flex flex-col items-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
           <h1
-            className="font-serif-display mt-7 text-[28px] leading-[1.15] tracking-tight sm:mt-8 sm:text-5xl"
+            className="font-serif-display mt-4 text-[24px] leading-[1.15] tracking-tight sm:mt-7 sm:text-5xl"
             style={{ color: 'var(--sp-text)' }}
           >
             What would you like to create today?
           </h1>
         </div>
 
-        {/* Lower-center: Prompt Bar + Clean Suggestion Chips */}
-        <div className="my-auto flex w-full max-w-3xl flex-col items-center gap-5 py-8 sm:gap-5 sm:py-10">
-          <div className="w-full">
-            <ChatComposer embedded />
-          </div>
+        {/* Open middle breathing space */}
+        <div className="flex-1" aria-hidden="true" />
 
-          <div className="flex w-full flex-wrap items-center justify-center gap-2">
+        {/* Bottom-docked Antigravity-style Prompt Bar + compact suggestions */}
+        <div className="flex w-full max-w-3xl flex-col items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             {QUICK_PROMPT_CHIPS.map((chip, idx) => (
               <button
                 key={chip.label}
@@ -99,7 +96,7 @@ export function HomeLanding() {
                   setComposerInput(chip.prompt);
                   updateSettings({ aspectRatio: chip.aspectRatio });
                 }}
-                className={`sp-hover items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                className={`sp-hover items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition-colors sm:px-3.5 sm:py-1.5 sm:text-xs ${
                   idx >= 2 ? 'hidden sm:inline-flex' : 'inline-flex'
                 }`}
                 style={{
@@ -113,18 +110,21 @@ export function HomeLanding() {
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Subtle scroll-down cue to templates */}
-        <button
-          type="button"
-          onClick={scrollToTemplates}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs transition-opacity hover:opacity-80"
-          style={{ color: 'var(--sp-text-muted)' }}
-        >
-          <span>Scroll down for templates</span>
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
+          <div className="w-full">
+            <ChatComposer embedded />
+          </div>
+
+          <button
+            type="button"
+            onClick={scrollToTemplates}
+            className="inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[11px] transition-opacity hover:opacity-80"
+            style={{ color: 'var(--sp-text-muted)' }}
+          >
+            <span>Scroll down for templates</span>
+            <ChevronDown className="h-3 w-3" />
+          </button>
+        </div>
       </section>
 
       {/* Below-the-fold Templates Section */}

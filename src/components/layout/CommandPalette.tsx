@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Compass,
   FolderOpen,
-  Home,
   Images,
   Moon,
   Plus,
   Search,
+  SquarePen,
   Sun,
   User,
 } from 'lucide-react';
@@ -21,7 +21,7 @@ interface CommandItem {
   id: string;
   label: string;
   hint: string;
-  icon: typeof Home;
+  icon: typeof SquarePen;
   action: () => void;
 }
 
@@ -53,9 +53,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const base: CommandItem[] = [
       {
         id: 'home',
-        label: 'Go to Home',
+        label: 'New Chat',
         hint: 'Creative landing & composer',
-        icon: Home,
+        icon: SquarePen,
         action: () => createNewConversation(),
       },
       {

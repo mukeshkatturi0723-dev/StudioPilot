@@ -13,6 +13,7 @@ import {
   isFirebaseConfigured,
 } from '../services/firebaseConfig';
 import {
+  completeGoogleRedirectIfPending,
   getFirebaseIdToken,
   mapFirebaseUserToStudioUser,
   signInAsGuestAnonymous,
@@ -56,6 +57,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthLoading(false);
       return;
     }
+
+    void completeGoogleRedirectIfPending()
+      .then((redirectUser) => {
+        if (redirectUser) {
+          setAuthUser(redirectUser);
+        }
+      })
+      .catch((err) => {
+        setAuthError(
+          err instanceof Error ? err.message : 'Unable to complete Google sign-in.'
+        );
+      });
 
     const unsubscribe = subscribeToFirebaseAuth((fbUser) => {
       setFirebaseUser(fbUser);

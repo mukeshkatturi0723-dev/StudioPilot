@@ -1,4 +1,4 @@
-import { Compass, FolderOpen, Home, MessageSquare, User } from 'lucide-react';
+import { Compass, FolderOpen, MessageSquare, SquarePen, User } from 'lucide-react';
 import { useStudio } from '../../state/StudioContext';
 
 export function MobileBottomNav() {
@@ -13,13 +13,15 @@ export function MobileBottomNav() {
   const items = [
     {
       id: 'home',
-      label: 'Home',
-      icon: Home,
+      tourId: 'mobile-new-chat',
+      label: 'New Chat',
+      icon: SquarePen,
       active: activeView === 'chat' && !activeConversationId,
       onClick: () => createNewConversation(),
     },
     {
       id: 'explore',
+      tourId: 'mobile-explore',
       label: 'Explore',
       icon: Compass,
       active: activeView === 'explore',
@@ -29,6 +31,7 @@ export function MobileBottomNav() {
     },
     {
       id: 'projects',
+      tourId: 'mobile-projects',
       label: 'Projects',
       icon: FolderOpen,
       active: activeView === 'projects',
@@ -36,6 +39,7 @@ export function MobileBottomNav() {
     },
     {
       id: 'chats',
+      tourId: 'mobile-chats',
       label: 'Chats',
       icon: MessageSquare,
       active: activeView === 'chat' && Boolean(activeConversationId),
@@ -43,6 +47,7 @@ export function MobileBottomNav() {
     },
     {
       id: 'myspace',
+      tourId: 'mobile-profile-avatar',
       label: 'MySpace',
       icon: User,
       active: activeView === 'profile' || activeView === 'settings',
@@ -60,10 +65,11 @@ export function MobileBottomNav() {
         paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))',
       }}
     >
-      {items.map(({ id, label, icon: Icon, active, onClick }) => (
+      {items.map(({ id, tourId, label, icon: Icon, active, onClick }) => (
         <button
           key={id}
           type="button"
+          data-tour={tourId}
           onClick={onClick}
           className="flex min-w-[54px] flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors"
           style={{ color: active ? 'var(--sp-accent)' : 'var(--sp-text-muted)' }}

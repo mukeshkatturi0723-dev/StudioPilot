@@ -171,6 +171,26 @@
   50% { opacity: 1; }
 }
 
+@keyframes logoReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes tourBeacon {
+  0%, 100% {
+    box-shadow: 0 0 0 9999px rgba(4, 5, 10, 0.72), 0 0 0 2px var(--sp-accent), 0 0 18px rgba(127, 174, 255, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 9999px rgba(4, 5, 10, 0.72), 0 0 0 3px var(--sp-accent), 0 0 28px rgba(127, 174, 255, 0.75);
+  }
+}
+
 @keyframes snowfallDrift {
   0% {
     transform: translate3d(0, -14px, 0);
@@ -193,6 +213,14 @@
 
 .animate-pulse-soft {
   animation: pulseSoft 1.8s ease-in-out infinite;
+}
+
+.animate-logo-reveal {
+  animation: logoReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tour-beacon {
+  animation: tourBeacon 2s ease-in-out infinite;
 }
 
 .animate-snowfall-subtle {

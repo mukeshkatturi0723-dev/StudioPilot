@@ -1,11 +1,14 @@
 import {
   browserLocalPersistence,
+  getRedirectResult,
   GoogleAuthProvider,
   linkWithPopup,
+  linkWithRedirect,
   onIdTokenChanged,
   setPersistence,
   signInAnonymously,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
   type User,
@@ -36,6 +39,40 @@ function createGoogleProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   return provider;
+}
+
+function shouldPreferRedirectAuth(): boolean {
+  if (typeof window === 'undefined') return false;
+  const isStandalonePwa =
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    (window.navigator as { standalone?: boolean }).standalone === true;
+  if (isStandalonePwa) return true;
+
+  const ua = window.navigator.userAgent || '';
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  return isMobileUa;
+}
+
+function isPopupBlockedOrUnsupported(err: unknown): boolean {
+  const code = (err as { code?: string } | undefined)?.code ?? '';
+  return (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/operation-not-supported-in-this-environment' ||
+    code === 'auth/cancelled-popup-request'
+  );
+}
+
+export async function completeGoogleRedirectIfPending(): Promise<StudioUser | null> {
+  const auth = getFirebaseAuth();
+  if (!auth) return null;
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    await result.user.getIdToken(true);
+    return mapFirebaseUserToStudioUser(result.user);
+  } catch (err) {
+    throw formatFirebaseAuthError(err, 'Could not complete Google sign-in.');
+  }
 }
 
 export function deriveAccountType(fbUser: User): StudioAccountType {
@@ -163,11 +200,20 @@ export async function getFirebaseIdToken(forceRefresh = false): Promise<string |
 
 export async function signInWithGooglePopup(): Promise<StudioUser> {
   const auth = assertFirebaseConfigured();
+  const provider = createGoogleProvider();
   try {
     await setPersistence(auth, browserLocalPersistence);
-    const credential = await signInWithPopup(auth, createGoogleProvider());
+    if (shouldPreferRedirectAuth()) {
+      await signInWithRedirect(auth, provider);
+      return new Promise<StudioUser>(() => {});
+    }
+    const credential = await signInWithPopup(auth, provider);
     return mapFirebaseUserToStudioUser(credential.user);
   } catch (err) {
+    if (isPopupBlockedOrUnsupported(err)) {
+      await signInWithRedirect(auth, provider);
+      return new Promise<StudioUser>(() => {});
+    }
     throw formatFirebaseAuthError(err, 'Could not sign in with Google right now.');
   }
 }
@@ -202,11 +248,20 @@ export async function upgradeGuestAccountToGoogle(): Promise<StudioUser> {
     return mapFirebaseUserToStudioUser(current);
   }
 
+  const provider = createGoogleProvider();
   try {
-    const result = await linkWithPopup(current, createGoogleProvider());
+    if (shouldPreferRedirectAuth()) {
+      await linkWithRedirect(current, provider);
+      return new Promise<StudioUser>(() => {});
+    }
+    const result = await linkWithPopup(current, provider);
     await result.user.getIdToken(true);
     return mapFirebaseUserToStudioUser(result.user);
   } catch (err) {
+    if (isPopupBlockedOrUnsupported(err)) {
+      await linkWithRedirect(current, provider);
+      return new Promise<StudioUser>(() => {});
+    }
     throw formatFirebaseAuthError(
       err,
       'Could not link your Google account. Please try again.'

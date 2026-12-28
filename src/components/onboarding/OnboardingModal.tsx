@@ -1,98 +1,126 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import {
+  ArrowUp,
+  Compass,
+  FolderOpen,
+  Maximize2,
+  Palette,
+  Plus,
+  Sparkles,
+  SquarePen,
+  User,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useStudio } from '../../state/StudioContext';
 
 interface TourStep {
+  id: string;
+  icon: LucideIcon;
   selector: string;
+  mobileSelector?: string;
   title: string;
   description: string;
   view?: 'chat' | 'settings';
   needsSidebar?: boolean;
   preferredSide?: 'right' | 'left' | 'top' | 'bottom';
+  mobilePreferredSide?: 'right' | 'left' | 'top' | 'bottom';
 }
 
 const TOUR_STEPS: TourStep[] = [
   {
+    id: 'home',
+    icon: SquarePen,
     selector: '[data-tour="new-chat"]',
+    mobileSelector: '[data-tour="mobile-new-chat"]',
     title: 'New Chat',
     description: 'Start a fresh creative conversation whenever you want to explore a new concept.',
     view: 'chat',
     needsSidebar: true,
     preferredSide: 'right',
+    mobilePreferredSide: 'top',
   },
   {
+    id: 'explore',
+    icon: Compass,
     selector: '[data-tour="explore"]',
-    title: 'Explore',
-    description: 'Browse curated poster templates across 8 categories or open the Prompt Creator.',
+    mobileSelector: '[data-tour="mobile-explore"]',
+    title: 'Explore Templates',
+    description: 'Browse curated poster templates across categories and remix any design in your own words.',
     view: 'chat',
     needsSidebar: true,
     preferredSide: 'right',
+    mobilePreferredSide: 'top',
   },
   {
-    selector: '[data-tour="creations"]',
-    title: 'Creations',
-    description: 'View every generated and edited image in a searchable natural-aspect gallery.',
-    view: 'chat',
-    needsSidebar: true,
-    preferredSide: 'right',
-  },
-  {
+    id: 'projects',
+    icon: FolderOpen,
     selector: '[data-tour="projects"]',
+    mobileSelector: '[data-tour="mobile-projects"]',
     title: 'Projects',
     description: 'Group related artwork into focused collections for campaigns, festivals, or clients.',
     view: 'chat',
     needsSidebar: true,
     preferredSide: 'right',
+    mobilePreferredSide: 'top',
   },
   {
+    id: 'attach',
+    icon: Plus,
     selector: '[data-tour="composer-attach"]',
-    title: 'Attachment Button',
-    description: 'Upload reference images (or drag & paste) to edit or transform existing visuals.',
+    title: 'Reference Images',
+    description: 'Upload or paste reference photos to edit, restyle, or build upon existing visuals.',
     view: 'chat',
     preferredSide: 'top',
   },
   {
+    id: 'model',
+    icon: Sparkles,
     selector: '[data-tour="composer-model"]',
-    title: 'Model Selector',
-    description: 'Auto Smart Route selects the best model automatically, or pick one of the six authorized models manually.',
+    title: 'Smart Model Routing',
+    description: 'Auto Smart Route picks the ideal AI model automatically, or choose one manually.',
     view: 'chat',
     preferredSide: 'top',
   },
   {
+    id: 'ratio',
+    icon: Maximize2,
     selector: '[data-tour="composer-ratio"]',
     title: 'Aspect Ratio',
-    description: 'Choose proportions like 1:1, 4:5, 3:4, 16:9, or 9:16 suited to your destination.',
+    description: 'Switch between 1:1, 4:5, 16:9, 9:16, and more to match your exact format.',
     view: 'chat',
     preferredSide: 'top',
   },
   {
-    selector: '[data-tour="composer-advanced"]',
-    title: 'Advanced Settings',
-    description: 'Fine-tune only the options supported by the active model, such as resolution, quality, or format.',
-    view: 'chat',
-    preferredSide: 'top',
-  },
-  {
+    id: 'generate',
+    icon: ArrowUp,
     selector: '[data-tour="composer-generate"]',
-    title: 'Generate Button',
-    description: 'Click Generate (or press Enter) to create your image with live progress updates.',
+    title: 'Generate & Edit',
+    description: 'Tap Generate (or press Enter) to create with live progress, then refine in chat.',
     view: 'chat',
     preferredSide: 'top',
   },
   {
+    id: 'myspace',
+    icon: User,
     selector: '[data-tour="profile-avatar"]',
-    title: 'Profile Menu',
-    description: 'Open your profile avatar anytime for My Profile, Settings, or Sign Out.',
+    mobileSelector: '[data-tour="mobile-profile-avatar"]',
+    title: 'MySpace & Profile',
+    description: 'Access your profile, creations gallery, theme settings, and account actions anytime.',
     view: 'chat',
     needsSidebar: true,
     preferredSide: 'right',
+    mobilePreferredSide: 'top',
   },
   {
+    id: 'appearance',
+    icon: Palette,
     selector: '[data-tour="appearance-settings"]',
-    title: 'Appearance & Winter Mode',
-    description: 'Switch between Dark Mode and Light Mode. During winter season (Nov–Feb), toggle optional Winter Mode inside Dark Mode.',
+    title: 'Appearance & Ambient Snow',
+    description: 'Switch between Dark, Light, and System themes, or toggle subtle ambient snow.',
     view: 'settings',
     preferredSide: 'bottom',
+    mobilePreferredSide: 'top',
   },
 ];
 
@@ -103,9 +131,12 @@ interface TargetRect {
   height: number;
 }
 
-const TOOLTIP_WIDTH = 304;
+type PlacementSide = 'top' | 'bottom' | 'left' | 'right' | 'center';
+
+const TOOLTIP_WIDTH = 320;
 const TOOLTIP_MARGIN = 14;
 const VIEWPORT_PAD = 12;
+const MOBILE_BREAKPOINT = 768;
 
 export function OnboardingModal() {
   const {
@@ -118,15 +149,17 @@ export function OnboardingModal() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
-  const [tooltipSize, setTooltipSize] = useState({ width: TOOLTIP_WIDTH, height: 180 });
+  const [tooltipSize, setTooltipSize] = useState({ width: TOOLTIP_WIDTH, height: 200 });
   const [viewport, setViewport] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 720,
   });
 
   const step = TOUR_STEPS[stepIndex];
+  const StepIcon = step.icon;
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const isMobile = viewport.width < MOBILE_BREAKPOINT;
 
   const handleFinish = useCallback(() => {
     setStepIndex(0);
@@ -134,7 +167,7 @@ export function OnboardingModal() {
     completeOnboarding();
   }, [completeOnboarding]);
 
-  // Ensure the target view & sidebar state match the current tour step
+  // Sync view & sidebar state for the active step on mobile, tablet, and desktop
   useEffect(() => {
     if (!onboardingOpen) return;
     if (step.view === 'settings') {
@@ -142,44 +175,71 @@ export function OnboardingModal() {
     } else if (step.view === 'chat') {
       createNewConversation();
     }
-    if (step.needsSidebar) {
+
+    const mobileNow = window.innerWidth < MOBILE_BREAKPOINT;
+    if (mobileNow) {
+      setLeftSidebarOpen(false);
+    } else if (step.needsSidebar) {
       setLeftSidebarOpen(true);
+    } else if (window.innerWidth < 1024) {
+      setLeftSidebarOpen(false);
     }
   }, [onboardingOpen, stepIndex, step.view, step.needsSidebar, setActiveView, setLeftSidebarOpen, createNewConversation]);
 
-  // Measure target element rect and track window resize/scroll
   const measureTarget = useCallback(() => {
     if (!onboardingOpen) return;
-    setViewport({ width: window.innerWidth, height: window.innerHeight });
-    const el = document.querySelector(step.selector) as HTMLElement | null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    setViewport({ width: vw, height: vh });
+
+    const useMobileSelector = vw < MOBILE_BREAKPOINT && Boolean(step.mobileSelector);
+    const activeSelector = useMobileSelector ? step.mobileSelector! : step.selector;
+    const el = document.querySelector(activeSelector) as HTMLElement | null;
     if (!el) {
       setTargetRect(null);
       return;
     }
-    const r = el.getBoundingClientRect();
+
+    let r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) {
       setTargetRect(null);
       return;
     }
+
+    if (r.top < 16 || r.bottom > vh - 16) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
+      r = el.getBoundingClientRect();
+    }
+
     setTargetRect({
       top: r.top,
       left: r.left,
       width: r.width,
       height: r.height,
     });
-  }, [onboardingOpen, step.selector]);
+  }, [onboardingOpen, step.mobileSelector, step.selector]);
 
   useLayoutEffect(() => {
     if (!onboardingOpen) return;
-    const t1 = window.setTimeout(measureTarget, 80);
-    const t2 = window.setTimeout(measureTarget, 280);
-    window.addEventListener('resize', measureTarget);
-    window.addEventListener('scroll', measureTarget, true);
+    let rafId = 0;
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(measureTarget);
+    };
+
+    const t1 = window.setTimeout(scheduleMeasure, 60);
+    const t2 = window.setTimeout(scheduleMeasure, 260);
+    const t3 = window.setTimeout(scheduleMeasure, 480);
+
+    window.addEventListener('resize', scheduleMeasure);
+    window.addEventListener('scroll', scheduleMeasure, true);
     return () => {
+      cancelAnimationFrame(rafId);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      window.removeEventListener('resize', measureTarget);
-      window.removeEventListener('scroll', measureTarget, true);
+      window.clearTimeout(t3);
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', scheduleMeasure, true);
     };
   }, [onboardingOpen, stepIndex, measureTarget]);
 
@@ -206,8 +266,13 @@ export function OnboardingModal() {
 
   if (!onboardingOpen) return null;
 
-  // Smart viewport-clamped tooltip positioning
-  const computeTooltipPosition = (): { top: number; left: number; width: number } => {
+  const computeTooltipPosition = (): {
+    top: number;
+    left: number;
+    width: number;
+    placement: PlacementSide;
+    arrowOffset: number;
+  } => {
     const width = Math.min(TOOLTIP_WIDTH, viewport.width - VIEWPORT_PAD * 2);
     const height = tooltipSize.height;
 
@@ -216,6 +281,8 @@ export function OnboardingModal() {
         width,
         left: Math.max(VIEWPORT_PAD, (viewport.width - width) / 2),
         top: Math.max(VIEWPORT_PAD, (viewport.height - height) / 2),
+        placement: 'center',
+        arrowOffset: width / 2,
       };
     }
 
@@ -229,33 +296,45 @@ export function OnboardingModal() {
 
     let left = centerX - width / 2;
     let top = tBottom + TOOLTIP_MARGIN;
+    let placement: PlacementSide = 'bottom';
 
-    const side = step.preferredSide ?? 'bottom';
+    const side = (isMobile && step.mobilePreferredSide) || step.preferredSide || 'bottom';
+
     if (side === 'right' && tRight + TOOLTIP_MARGIN + width <= viewport.width - VIEWPORT_PAD) {
       left = tRight + TOOLTIP_MARGIN;
       top = centerY - height / 2;
+      placement = 'right';
     } else if (side === 'left' && tLeft - TOOLTIP_MARGIN - width >= VIEWPORT_PAD) {
       left = tLeft - TOOLTIP_MARGIN - width;
       top = centerY - height / 2;
+      placement = 'left';
     } else if (side === 'top' && tTop - TOOLTIP_MARGIN - height >= VIEWPORT_PAD) {
       left = centerX - width / 2;
       top = tTop - TOOLTIP_MARGIN - height;
+      placement = 'top';
     } else if (tBottom + TOOLTIP_MARGIN + height <= viewport.height - VIEWPORT_PAD) {
       left = centerX - width / 2;
       top = tBottom + TOOLTIP_MARGIN;
+      placement = 'bottom';
     } else if (tTop - TOOLTIP_MARGIN - height >= VIEWPORT_PAD) {
       left = centerX - width / 2;
       top = tTop - TOOLTIP_MARGIN - height;
+      placement = 'top';
     } else {
       left = (viewport.width - width) / 2;
-      top = viewport.height - height - VIEWPORT_PAD;
+      top = VIEWPORT_PAD;
+      placement = 'center';
     }
 
-    // Clamp strictly inside viewport
     left = Math.max(VIEWPORT_PAD, Math.min(left, viewport.width - width - VIEWPORT_PAD));
     top = Math.max(VIEWPORT_PAD, Math.min(top, viewport.height - height - VIEWPORT_PAD));
 
-    return { top, left, width };
+    const arrowOffset =
+      placement === 'top' || placement === 'bottom'
+        ? Math.max(18, Math.min(centerX - left, width - 18))
+        : Math.max(18, Math.min(centerY - top, height - 18));
+
+    return { top, left, width, placement, arrowOffset };
   };
 
   const pos = computeTooltipPosition();
@@ -268,7 +347,6 @@ export function OnboardingModal() {
       aria-label={`StudioPilot Guided Tour: ${step.title}`}
       className="fixed inset-0 z-[70]"
     >
-      {/* Dimmed backdrop with real spotlight cutout around target control */}
       {targetRect ? (
         <>
           <div
@@ -278,29 +356,28 @@ export function OnboardingModal() {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed rounded-xl transition-all duration-200"
+            className="animate-tour-beacon pointer-events-none fixed rounded-xl transition-all duration-200"
             style={{
               top: Math.max(0, targetRect.top - spotPad),
               left: Math.max(0, targetRect.left - spotPad),
               width: targetRect.width + spotPad * 2,
               height: targetRect.height + spotPad * 2,
-              boxShadow:
-                '0 0 0 9999px rgba(4, 5, 10, 0.68), 0 0 0 2px var(--sp-accent), 0 0 22px rgba(139, 92, 246, 0.35)',
             }}
           />
         </>
       ) : (
         <div
           className="fixed inset-0 backdrop-blur-[2px]"
-          style={{ backgroundColor: 'rgba(4, 5, 10, 0.68)' }}
+          style={{ backgroundColor: 'rgba(4, 5, 10, 0.72)' }}
           onClick={handleFinish}
         />
       )}
 
-      {/* Intelligently positioned tooltip */}
+      {/* Advanced tooltip card with icon badge, directional arrow, and clickable step progress */}
       <div
+        key={step.id}
         ref={tooltipRefCallback}
-        className="animate-fade-in fixed rounded-2xl border p-5 transition-all duration-200"
+        className="animate-fade-slide-up fixed rounded-2xl border p-5 transition-all duration-200"
         style={{
           top: pos.top,
           left: pos.left,
@@ -310,13 +387,70 @@ export function OnboardingModal() {
           boxShadow: 'var(--sp-shadow-lg)',
         }}
       >
-        <div className="flex items-center justify-between gap-2">
+        {pos.placement === 'top' && (
           <span
-            className="text-[11px] font-medium tracking-wider uppercase"
-            style={{ color: 'var(--sp-accent)' }}
-          >
-            Step {stepIndex + 1} of {TOUR_STEPS.length}
-          </span>
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[6px] h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-b border-r"
+            style={{
+              left: pos.arrowOffset,
+              backgroundColor: 'var(--sp-elevated)',
+              borderColor: 'var(--sp-border-strong)',
+            }}
+          />
+        )}
+        {pos.placement === 'bottom' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-[6px] h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-l border-t"
+            style={{
+              left: pos.arrowOffset,
+              backgroundColor: 'var(--sp-elevated)',
+              borderColor: 'var(--sp-border-strong)',
+            }}
+          />
+        )}
+        {pos.placement === 'right' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-[6px] h-2.5 w-2.5 -translate-y-1/2 rotate-45 border-b border-l"
+            style={{
+              top: pos.arrowOffset,
+              backgroundColor: 'var(--sp-elevated)',
+              borderColor: 'var(--sp-border-strong)',
+            }}
+          />
+        )}
+        {pos.placement === 'left' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-[6px] h-2.5 w-2.5 -translate-y-1/2 rotate-45 border-r border-t"
+            style={{
+              top: pos.arrowOffset,
+              backgroundColor: 'var(--sp-elevated)',
+              borderColor: 'var(--sp-border-strong)',
+            }}
+          />
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="flex h-7 w-7 items-center justify-center rounded-lg border"
+              style={{
+                backgroundColor: 'var(--sp-accent-soft)',
+                borderColor: 'var(--sp-accent-border)',
+                color: 'var(--sp-accent)',
+              }}
+            >
+              <StepIcon className="h-3.5 w-3.5" />
+            </span>
+            <span
+              className="text-[11px] font-semibold tracking-wider uppercase"
+              style={{ color: 'var(--sp-accent)' }}
+            >
+              Step {stepIndex + 1} / {TOUR_STEPS.length}
+            </span>
+          </div>
           <button
             type="button"
             onClick={handleFinish}
@@ -329,7 +463,7 @@ export function OnboardingModal() {
         </div>
 
         <h2
-          className="mt-2 text-base font-semibold tracking-tight"
+          className="mt-3 text-base font-semibold tracking-tight"
           style={{ color: 'var(--sp-text)' }}
         >
           {step.title}
@@ -341,15 +475,22 @@ export function OnboardingModal() {
           {step.description}
         </p>
 
-        {/* Progress strip */}
-        <div className="mt-4 flex items-center gap-1">
+        {/* Clickable step progress bar */}
+        <div className="mt-4 flex items-center gap-1" role="tablist" aria-label="Tour steps">
           {TOUR_STEPS.map((s, idx) => (
-            <span
-              key={s.selector}
-              className="h-1 flex-1 rounded-full transition-colors"
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setStepIndex(idx)}
+              aria-label={`Jump to step ${idx + 1}: ${s.title}`}
+              className="h-1.5 flex-1 rounded-full transition-all"
               style={{
                 backgroundColor:
-                  idx <= stepIndex ? 'var(--sp-accent)' : 'var(--sp-border-strong)',
+                  idx === stepIndex
+                    ? 'var(--sp-accent)'
+                    : idx < stepIndex
+                      ? 'var(--sp-accent-border)'
+                      : 'var(--sp-border-strong)',
               }}
             />
           ))}
@@ -363,7 +504,7 @@ export function OnboardingModal() {
             className="text-[11px] font-medium transition-opacity hover:opacity-80"
             style={{ color: 'var(--sp-text-muted)' }}
           >
-            Skip
+            Skip tour
           </button>
 
           <div className="flex items-center gap-1.5">

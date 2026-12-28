@@ -8,8 +8,10 @@
       "anonymous": true,
       "googleSignIn": {
         "oAuthBrandDisplayName": "StudioPilot",
-        "supportEmail": "replace-with-your-support-email@example.com",
+        "supportEmail": "mukeshkatturi0723@gmail.com",
         "authorizedRedirectUris": [
+          "https://studiopilot-7a0b9.firebaseapp.com/__/auth/handler",
+          "https://studiopilot-vinsi.vercel.app",
           "http://localhost:5173"
         ]
       }
