@@ -68,31 +68,30 @@ export function HomeLanding() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 sm:px-8">
-      {/* First-screen AI Agent Hero: spacious, calm, focused */}
-      <section className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-between py-8 sm:py-12">
-        {/* Top spacer for balanced vertical rhythm */}
-        <div className="hidden sm:block sm:h-6" />
+    <div className="flex-1 overflow-y-auto px-5 sm:px-8">
+      {/* First-screen AI Agent Hero: spacious, calm, uncrowded on mobile & desktop */}
+      <section className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-between py-10 sm:py-14">
+        <div className="h-2 sm:h-6" />
 
         {/* Center-top: Logo + Prompt Heading */}
         <div className="animate-fade-in flex flex-col items-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
           <h1
-            className="font-serif-display mt-6 text-3xl leading-tight tracking-tight sm:mt-7 sm:text-5xl"
+            className="font-serif-display mt-7 text-[28px] leading-[1.15] tracking-tight sm:mt-8 sm:text-5xl"
             style={{ color: 'var(--sp-text)' }}
           >
             What would you like to create today?
           </h1>
         </div>
 
-        {/* Lower-center: Prompt Bar + Suggestion Chips */}
-        <div className="my-auto flex w-full max-w-3xl flex-col items-center gap-4 py-6 sm:py-8">
+        {/* Lower-center: Prompt Bar + Clean Suggestion Chips */}
+        <div className="my-auto flex w-full max-w-3xl flex-col items-center gap-5 py-8 sm:gap-5 sm:py-10">
           <div className="w-full">
             <ChatComposer embedded />
           </div>
 
           <div className="flex w-full flex-wrap items-center justify-center gap-2">
-            {QUICK_PROMPT_CHIPS.map((chip) => (
+            {QUICK_PROMPT_CHIPS.map((chip, idx) => (
               <button
                 key={chip.label}
                 type="button"
@@ -100,7 +99,9 @@ export function HomeLanding() {
                   setComposerInput(chip.prompt);
                   updateSettings({ aspectRatio: chip.aspectRatio });
                 }}
-                className="sp-hover inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors"
+                className={`sp-hover items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                  idx >= 2 ? 'hidden sm:inline-flex' : 'inline-flex'
+                }`}
                 style={{
                   backgroundColor: 'var(--sp-surface)',
                   borderColor: 'var(--sp-border)',
@@ -118,7 +119,7 @@ export function HomeLanding() {
         <button
           type="button"
           onClick={scrollToTemplates}
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-opacity hover:opacity-80"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs transition-opacity hover:opacity-80"
           style={{ color: 'var(--sp-text-muted)' }}
         >
           <span>Scroll down for templates</span>
