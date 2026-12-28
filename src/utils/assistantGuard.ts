@@ -158,8 +158,8 @@ export function evaluateLocalAssistantGuard(params: {
   // 5. Short random / gibberish / non-descriptive inputs (prevents wasting credits!)
   if (
     isLikelyGibberish(text) ||
-    (wordCount <= 2 &&
-      !params.hasPreviousImage &&
+    (!params.hasPreviousImage &&
+      wordCount <= 2 &&
       !VISUAL_SUBJECT_NOUNS.test(lower) &&
       !VISUAL_CREATION_VERBS.test(lower))
   ) {
@@ -175,21 +175,14 @@ export function evaluateLocalAssistantGuard(params: {
     };
   }
 
-  // 6. Follow-up edits when a previous image exists in this chat
+  // 6. Follow-up edits when a previous image exists in this chat — let server planner handle with full history!
   if (
     params.hasPreviousImage &&
-    /\b(make it|change the|replace the|remove the|add a|more realistic|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|edit this|variation|variations|try again)\b/i.test(
+    /\b(make|change|replace|remove|add|put|update|modify|edit|refine|adjust|fix|more|less|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|text|font|title|date|year|time|venue|variation|variations|try again|gold|silver|blue|red|black|white)\b/i.test(
       lower
     )
   ) {
-    return {
-      intent: /\bvariation/i.test(lower) ? 'image_variation' : 'image_edit',
-      shouldGenerateImage: true,
-      shouldEditImage: true,
-      assistantReply: 'Refining your previous image...',
-      suggestedTemplateKeywords: [],
-      showQuickActions: false,
-    };
+    return null;
   }
 
   // Clear visual generation request — let server planner & fal.ai run!

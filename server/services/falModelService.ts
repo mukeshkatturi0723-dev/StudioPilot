@@ -159,10 +159,14 @@ export class FalModelService {
 
     const client = this.createClient();
     const localJobKey = `std_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const subscribeTimeoutMs = process.env.VERCEL ? 45_000 : 150_000;
     let lastError: unknown = null;
 
     for (let attemptIdx = 0; attemptIdx < candidateModels.length; attemptIdx++) {
+      const subscribeTimeoutMs = process.env.VERCEL
+        ? attemptIdx === 0
+          ? 32_000
+          : 20_000
+        : 150_000;
       const attemptModelId = candidateModels[attemptIdx];
       const isFallback = attemptIdx > 0;
       const { payload, selectionReason } = isFallback

@@ -1225,7 +1225,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     (
       convId: string,
       assistantMsgId: string,
-      snapshot: StandardModelSnapshotResponse
+      snapshot: StandardModelSnapshotResponse,
+      plannedReply?: string
     ) => {
       activeModelRequestIdRef.current = snapshot.requestId;
       setTaskStatus(
@@ -1253,11 +1254,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const displayContent = snapshot.error?.message
         ? snapshot.error.message
         : snapshot.status === 'queued'
-          ? 'Creating your image...'
+          ? plannedReply || 'Creating your image...'
           : snapshot.status === 'in_progress'
-            ? `Working with ${friendlyModel}...`
+            ? plannedReply || `Working with ${friendlyModel}...`
             : snapshot.artifacts.length > 0
-              ? `Created with ${friendlyModel}.`
+              ? plannedReply
+                ? `${plannedReply}\n\n_(${friendlyModel})_`
+                : `Created with ${friendlyModel}.`
               : snapshot.outputText || 'No image was returned.';
 
       setConversations((prev) =>
@@ -1452,6 +1455,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       // Step 2: Run server AI Creative Assistant intent classification & prompt planning
       let plannedPrompt = userMessage.content;
+      let plannedReply: string | undefined;
       let effectiveSettings = settings;
       let effectiveModel = selectedModel;
 
@@ -1522,6 +1526,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
           if (plan.enhancedPrompt) {
             plannedPrompt = plan.enhancedPrompt;
+          }
+          if (plan.assistantReply) {
+            plannedReply = plan.assistantReply;
           }
 
           // Carry forward previous image on edit/follow-up/variation when user didn't attach one explicitly
@@ -1598,12 +1605,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             onSnapshot: (snapshot) => {
               const beforeUrl = sourceImageUrls[0];
               if (beforeUrl && snapshot.artifacts.length > 0) {
-                applyStandardSnapshotToMessage(targetConvId, assistantMsgId, {
-                  ...snapshot,
-                  artifacts: snapshot.artifacts.map((a) => ({ ...a, beforeUrl })),
-                });
+                applyStandardSnapshotToMessage(
+                  targetConvId,
+                  assistantMsgId,
+                  {
+                    ...snapshot,
+                    artifacts: snapshot.artifacts.map((a) => ({ ...a, beforeUrl })),
+                  },
+                  plannedReply
+                );
               } else {
-                applyStandardSnapshotToMessage(targetConvId, assistantMsgId, snapshot);
+                applyStandardSnapshotToMessage(
+                  targetConvId,
+                  assistantMsgId,
+                  snapshot,
+                  plannedReply
+                );
               }
             },
           }
@@ -1658,7 +1675,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           applyStandardSnapshotToMessage(
             targetConvId,
             assistantMsgId,
-            enrichedSnapshot
+            enrichedSnapshot,
+            plannedReply
           );
           if (preferences.notificationsEnabled && result.finalSnapshot.artifacts.length > 0) {
             showToast('Your image is ready.', 'success');

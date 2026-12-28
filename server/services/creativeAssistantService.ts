@@ -421,22 +421,36 @@ function buildGuardrailPlan(req: AssistantPlanRequest): AssistantPlanResult {
   }
 
   // Follow-up edit instructions referencing a previous generated image
+  const startsFreshCreation =
+    /^(create|generate|make|draw|design)\s+(a\s+)?(new\s+)?(poster|image|logo|banner|invitation|portrait|photo|picture|flyer)\b/i.test(
+      lower
+    ) && !/\b(this|that|it|previous|same|existing)\b/i.test(lower);
+
   const looksLikeFollowUpEdit =
     hasPreviousImage &&
-    /\b(make it|change the|replace the|remove the|add a|more realistic|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|edit this|variation|variations)\b/i.test(
+    !startsFreshCreation &&
+    (/\b(make|change|replace|remove|add|put|update|modify|edit|refine|adjust|fix|more|less|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|text|font|title|date|year|time|venue|variation|variations|try again|instead|without|keep)\b/i.test(
       lower
-    );
+    ) ||
+      wordCount <= 6);
 
   if (looksLikeFollowUpEdit) {
+    const isVariation = /\bvariation/i.test(lower);
+    const editPrompt = req.lastGeneratedPrompt
+      ? `Modify the existing image (${req.lastGeneratedPrompt.slice(0, 280)}) with this update: ${text}. Keep the overall subject, layout, and quality cohesive while applying the requested change cleanly.`
+      : text;
     return {
-      intent: /\bvariation/i.test(lower) ? 'image_variation' : 'image_edit',
+      intent: isVariation ? 'image_variation' : 'image_edit',
       shouldGenerateImage: true,
       shouldEditImage: true,
-      assistantReply: 'Refining your previous image...',
-      enhancedPrompt: text,
+      assistantReply: `Updating your design: ${text}`,
+      enhancedPrompt: editPrompt,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [],
-      planningNotes: null,
+      planningNotes: {
+        subject: 'Follow-up modification',
+        composition: 'Preserves previous image composition while applying requested edit',
+      },
       usedLlm: false,
       provider: 'guardrail',
     };

@@ -2184,19 +2184,27 @@ Open **Prompt Creator** to refine any idea into a crisp, detailed prompt before 
       provider: "guardrail"
     };
   }
-  const looksLikeFollowUpEdit = hasPreviousImage && /\b(make it|change the|replace the|remove the|add a|more realistic|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|edit this|variation|variations)\b/i.test(
+  const startsFreshCreation = /^(create|generate|make|draw|design)\s+(a\s+)?(new\s+)?(poster|image|logo|banner|invitation|portrait|photo|picture|flyer)\b/i.test(
     lower
-  );
+  ) && !/\b(this|that|it|previous|same|existing)\b/i.test(lower);
+  const looksLikeFollowUpEdit = hasPreviousImage && !startsFreshCreation && (/\b(make|change|replace|remove|add|put|update|modify|edit|refine|adjust|fix|more|less|warmer|cooler|brighter|darker|zoom|background|lighting|sky|color|colour|text|font|title|date|year|time|venue|variation|variations|try again|instead|without|keep)\b/i.test(
+    lower
+  ) || wordCount <= 6);
   if (looksLikeFollowUpEdit) {
+    const isVariation = /\bvariation/i.test(lower);
+    const editPrompt = req.lastGeneratedPrompt ? `Modify the existing image (${req.lastGeneratedPrompt.slice(0, 280)}) with this update: ${text}. Keep the overall subject, layout, and quality cohesive while applying the requested change cleanly.` : text;
     return {
-      intent: /\bvariation/i.test(lower) ? "image_variation" : "image_edit",
+      intent: isVariation ? "image_variation" : "image_edit",
       shouldGenerateImage: true,
       shouldEditImage: true,
-      assistantReply: "Refining your previous image...",
-      enhancedPrompt: text,
+      assistantReply: `Updating your design: ${text}`,
+      enhancedPrompt: editPrompt,
       suggestedAspectRatio: null,
       suggestedTemplateKeywords: [],
-      planningNotes: null,
+      planningNotes: {
+        subject: "Follow-up modification",
+        composition: "Preserves previous image composition while applying requested edit"
+      },
       usedLlm: false,
       provider: "guardrail"
     };
@@ -2677,9 +2685,9 @@ var FalModelService = class {
     const candidateModels = isAutoMode ? [primary.payload.modelId, ...fallbackOrder[primary.payload.modelId]] : [primary.payload.modelId];
     const client = this.createClient();
     const localJobKey = `std_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const subscribeTimeoutMs = process.env.VERCEL ? 45e3 : 15e4;
     let lastError = null;
     for (let attemptIdx = 0; attemptIdx < candidateModels.length; attemptIdx++) {
+      const subscribeTimeoutMs = process.env.VERCEL ? attemptIdx === 0 ? 32e3 : 2e4 : 15e4;
       const attemptModelId = candidateModels[attemptIdx];
       const isFallback = attemptIdx > 0;
       const { payload, selectionReason } = isFallback ? buildAuthorizedModelPayload({
