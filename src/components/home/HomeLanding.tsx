@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { useMemo, useRef } from 'react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { CREATIVE_TEMPLATES } from '../../data/templates';
 import { useStudio } from '../../state/StudioContext';
 import type { AspectRatioOption } from '../../types/studio';
@@ -53,6 +53,8 @@ export function HomeLanding() {
     markTemplateUsed,
   } = useStudio();
 
+  const templatesSectionRef = useRef<HTMLDivElement | null>(null);
+
   const featuredCards = useMemo(
     () =>
       FEATURED_HOME_IDS.map((id) => CREATIVE_TEMPLATES.find((t) => t.id === id)).filter(
@@ -61,111 +63,133 @@ export function HomeLanding() {
     []
   );
 
+  const scrollToTemplates = () => {
+    templatesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-8">
-      <div className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-center gap-6 pb-4">
-        {/* Prominent Brand Logo & Tagline */}
+    <div className="flex-1 overflow-y-auto px-4 sm:px-8">
+      {/* First-screen AI Agent Hero: spacious, calm, focused */}
+      <section className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-between py-8 sm:py-12">
+        {/* Top spacer for balanced vertical rhythm */}
+        <div className="hidden sm:block sm:h-6" />
+
+        {/* Center-top: Logo + Prompt Heading */}
         <div className="animate-fade-in flex flex-col items-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
           <h1
-            className="font-serif-display mt-5 text-3xl leading-tight tracking-tight sm:text-5xl"
+            className="font-serif-display mt-6 text-3xl leading-tight tracking-tight sm:mt-7 sm:text-5xl"
             style={{ color: 'var(--sp-text)' }}
           >
             What would you like to create today?
           </h1>
         </div>
 
-        {/* Focal Prompt Composer (submitting transitions naturally into Chat) */}
-        <div className="w-full max-w-4xl">
-          <ChatComposer embedded />
-        </div>
-
-        {/* Clickable Starter Prompts (populates composer — never auto-generates) */}
-        <div className="flex w-full max-w-4xl flex-wrap items-center justify-center gap-2">
-          {QUICK_PROMPT_CHIPS.map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={() => {
-                setComposerInput(chip.prompt);
-                updateSettings({ aspectRatio: chip.aspectRatio });
-              }}
-              className="sp-hover inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors"
-              style={{
-                backgroundColor: 'var(--sp-surface)',
-                borderColor: 'var(--sp-border)',
-                color: 'var(--sp-text-secondary)',
-              }}
-            >
-              <span>{chip.label}</span>
-              <ArrowUpRight className="h-3 w-3 opacity-60" style={{ color: 'var(--sp-accent)' }} />
-            </button>
-          ))}
-        </div>
-
-        {/* 4 Real Visual Inspiration Cards */}
-        <div className="w-full max-w-4xl space-y-2.5 pt-1">
-          <div className="flex items-center justify-between px-0.5">
-            <span
-              className="text-[11px] font-medium tracking-wider uppercase"
-              style={{ color: 'var(--sp-text-muted)' }}
-            >
-              Visual starting points
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveView('explore');
-              }}
-              className="text-xs font-medium hover:opacity-80"
-              style={{ color: 'var(--sp-accent)' }}
-            >
-              Explore all templates →
-            </button>
+        {/* Lower-center: Prompt Bar + Suggestion Chips */}
+        <div className="my-auto flex w-full max-w-3xl flex-col items-center gap-4 py-6 sm:py-8">
+          <div className="w-full">
+            <ChatComposer embedded />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {featuredCards.map((tpl) => (
+          <div className="flex w-full flex-wrap items-center justify-center gap-2">
+            {QUICK_PROMPT_CHIPS.map((chip) => (
               <button
-                key={tpl.id}
+                key={chip.label}
                 type="button"
                 onClick={() => {
-                  markTemplateUsed(tpl.id);
-                  applyPromptTemplate(tpl.prompt, tpl.recommendedModel, tpl.aspectRatio, true);
+                  setComposerInput(chip.prompt);
+                  updateSettings({ aspectRatio: chip.aspectRatio });
                 }}
-                className="group overflow-hidden rounded-xl border text-left transition-all"
+                className="sp-hover inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors"
                 style={{
                   backgroundColor: 'var(--sp-surface)',
                   borderColor: 'var(--sp-border)',
+                  color: 'var(--sp-text-secondary)',
                 }}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden">
-                  <img
-                    src={tpl.imageUrl}
-                    alt={tpl.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                  />
-                  <span
-                    className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[9px] font-medium backdrop-blur-sm"
-                    style={{ backgroundColor: 'rgba(8,13,20,0.72)', color: '#f3f6fb' }}
-                  >
-                    {tpl.category}
-                  </span>
-                </div>
-                <div className="p-2.5">
-                  <p className="truncate text-xs font-medium" style={{ color: 'var(--sp-text)' }}>
-                    {tpl.title}
-                  </p>
-                  <p className="mt-0.5 truncate text-[10px]" style={{ color: 'var(--sp-text-muted)' }}>
-                    Click to edit prompt
-                  </p>
-                </div>
+                <span>{chip.label}</span>
+                <ArrowUpRight className="h-3 w-3 opacity-60" style={{ color: 'var(--sp-accent)' }} />
               </button>
             ))}
           </div>
         </div>
-      </div>
+
+        {/* Subtle scroll-down cue to templates */}
+        <button
+          type="button"
+          onClick={scrollToTemplates}
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-opacity hover:opacity-80"
+          style={{ color: 'var(--sp-text-muted)' }}
+        >
+          <span>Scroll down for templates</span>
+          <ChevronDown className="h-3.5 w-3.5" />
+        </button>
+      </section>
+
+      {/* Below-the-fold Templates Section */}
+      <section
+        ref={templatesSectionRef}
+        className="mx-auto max-w-4xl space-y-3 border-t pb-12 pt-8"
+        style={{ borderColor: 'var(--sp-border)' }}
+      >
+        <div className="flex items-center justify-between px-0.5">
+          <span
+            className="text-[11px] font-medium tracking-wider uppercase"
+            style={{ color: 'var(--sp-text-muted)' }}
+          >
+            Visual starting points
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveView('explore')}
+            className="text-xs font-medium hover:opacity-80"
+            style={{ color: 'var(--sp-accent)' }}
+          >
+            Explore all templates →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {featuredCards.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => {
+                markTemplateUsed(tpl.id);
+                applyPromptTemplate(tpl.prompt, tpl.recommendedModel, tpl.aspectRatio, true);
+              }}
+              className="group overflow-hidden rounded-xl border text-left transition-all"
+              style={{
+                backgroundColor: 'var(--sp-surface)',
+                borderColor: 'var(--sp-border)',
+              }}
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden">
+                <img
+                  src={tpl.imageUrl}
+                  alt={tpl.title}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                />
+                <span
+                  className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[9px] font-medium backdrop-blur-sm"
+                  style={{ backgroundColor: 'rgba(8,13,20,0.72)', color: '#f3f6fb' }}
+                >
+                  {tpl.category}
+                </span>
+              </div>
+              <div className="p-2.5">
+                <p className="truncate text-xs font-medium" style={{ color: 'var(--sp-text)' }}>
+                  {tpl.title}
+                </p>
+                <p className="mt-0.5 truncate text-[10px]" style={{ color: 'var(--sp-text-muted)' }}>
+                  Click to edit prompt
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
