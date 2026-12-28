@@ -5,10 +5,8 @@ import {
   Compass,
   Loader2,
   RotateCcw,
-  Sparkles,
   X,
 } from 'lucide-react';
-import { getFriendlyModelName } from '../../data/suggestions';
 import { useStudio } from '../../state/StudioContext';
 import type { ChatMessage, PendingInputRequest } from '../../types/studio';
 import { StudioMark } from '../brand/StudioLogo';
@@ -204,7 +202,6 @@ function PendingInputCard({
 
 export function MessageItem({ message }: MessageItemProps) {
   const { sendMessage, isSending, setActiveView } = useStudio();
-  const [warningsDismissed, setWarningsDismissed] = useState(false);
   const isUser = message.role === 'user';
   const formattedTime = new Date(message.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
@@ -256,7 +253,6 @@ export function MessageItem({ message }: MessageItemProps) {
     );
   }
 
-  const friendlyModel = message.modelUsed ? getFriendlyModelName(message.modelUsed) : null;
   const hasMedia = Boolean(message.mediaResults && message.mediaResults.length > 0);
 
   return (
@@ -274,12 +270,6 @@ export function MessageItem({ message }: MessageItemProps) {
           <span className="font-medium" style={{ color: 'var(--sp-text)' }}>
             StudioPilot
           </span>
-          {friendlyModel && (
-            <>
-              <span>·</span>
-              <span>{friendlyModel}</span>
-            </>
-          )}
           <span>·</span>
           <time dateTime={message.timestamp}>{formattedTime}</time>
           {message.status === 'sending' && (
@@ -382,7 +372,7 @@ export function MessageItem({ message }: MessageItemProps) {
                   style={{ color: 'var(--sp-accent)' }}
                 />
                 <span className="truncate text-xs font-medium" style={{ color: 'var(--sp-text)' }}>
-                  {friendlyModel ? `Generating with ${friendlyModel}` : message.content}
+                  {message.content || 'Generating your image...'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -415,72 +405,6 @@ export function MessageItem({ message }: MessageItemProps) {
             </div>
           );
         })()}
-
-        {/* Subtle collapsible Original vs Enhanced prompt + Model rationale */}
-        {(message.plannedPrompt || message.selectionReason) && message.status === 'done' && (
-          <details className="group max-w-2xl text-[11px]">
-            <summary
-              className="inline-flex cursor-pointer list-none items-center gap-1.5 font-medium select-none hover:opacity-80"
-              style={{ color: 'var(--sp-text-muted)' }}
-            >
-              <Sparkles className="h-3 w-3" style={{ color: 'var(--sp-accent)' }} />
-              {message.plannedPrompt ? 'Original vs Enhanced prompt' : 'Model selection note'}
-            </summary>
-            <div
-              className="mt-1.5 space-y-2 rounded-xl border p-3 leading-relaxed"
-              style={{
-                backgroundColor: 'var(--sp-surface)',
-                borderColor: 'var(--sp-border)',
-                color: 'var(--sp-text-secondary)',
-              }}
-            >
-              {message.selectionReason && (
-                <p>
-                  <strong style={{ color: 'var(--sp-text)' }}>Routing: </strong>
-                  {message.selectionReason}
-                </p>
-              )}
-              {message.originalPrompt && message.plannedPrompt && (
-                <p>
-                  <strong style={{ color: 'var(--sp-text)' }}>Original: </strong>
-                  {message.originalPrompt}
-                </p>
-              )}
-              {message.plannedPrompt && (
-                <p>
-                  <strong style={{ color: 'var(--sp-accent)' }}>Enhanced: </strong>
-                  {message.plannedPrompt}
-                </p>
-              )}
-            </div>
-          </details>
-        )}
-
-        {/* Warnings */}
-        {!warningsDismissed && message.warnings && message.warnings.length > 0 && (
-          <div
-            className="flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-xs"
-            style={{
-              backgroundColor: 'var(--sp-warning-soft)',
-              color: 'var(--sp-warning)',
-            }}
-          >
-            <div className="space-y-1">
-              {message.warnings.map((w, idx) => (
-                <p key={idx}>{w}</p>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setWarningsDismissed(true)}
-              aria-label="Dismiss notice"
-              title="Dismiss"
-              className="mt-0.5 shrink-0 rounded p-0.5 opacity-75 transition-opacity hover:opacity-100"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
 
         {/* Optional Agent SDK pending inputs */}
         {message.pendingInputs &&

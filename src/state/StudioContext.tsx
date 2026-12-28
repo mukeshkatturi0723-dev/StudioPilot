@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getFriendlyModelName, MODEL_OPTIONS } from '../data/suggestions';
+import { MODEL_OPTIONS } from '../data/suggestions';
 import { useAuth } from '../contexts/AuthContext';
 import { firebaseConfigStatus, isFirebaseConfigured } from '../services/firebaseConfig';
 import {
@@ -1304,7 +1304,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         });
       }
 
-      const friendlyModel = getFriendlyModelName(snapshot.modelUsed);
       const isDone =
         snapshot.status === 'completed' || snapshot.status === 'failed';
 
@@ -1313,11 +1312,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         : snapshot.status === 'queued'
           ? plannedReply || 'Creating your image...'
           : snapshot.status === 'in_progress'
-            ? plannedReply || `Working with ${friendlyModel}...`
+            ? plannedReply || 'Generating your image...'
             : snapshot.artifacts.length > 0
-              ? plannedReply
-                ? `${plannedReply}\n\n_(${friendlyModel})_`
-                : `Created with ${friendlyModel}.`
+              ? plannedReply || 'Here is your creation.'
               : snapshot.outputText || 'No image was returned.';
 
       setConversations((prev) =>
