@@ -41,38 +41,65 @@ function createGoogleProvider(): GoogleAuthProvider {
   return provider;
 }
 
-function shouldPreferRedirectAuth(): boolean {
-  if (typeof window === 'undefined') return false;
-  const isStandalonePwa =
-    window.matchMedia?.('(display-mode: standalone)')?.matches ||
-    (window.navigator as { standalone?: boolean }).standalone === true;
-  if (isStandalonePwa) return true;
+const REDIRECT_PENDING_KEY = 'studiopilot_google_redirect_pending';
+let pendingRedirectPromise: Promise<StudioUser | null> | null = null;
 
-  const ua = window.navigator.userAgent || '';
-  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  return isMobileUa;
+function markRedirectPending() {
+  try {
+    window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+  } catch {
+    // Ignore storage errors
+  }
 }
 
-function isPopupBlockedOrUnsupported(err: unknown): boolean {
+function consumeRedirectPending(): boolean {
+  try {
+    const hadPending = window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+    window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+    return hadPending;
+  } catch {
+    return false;
+  }
+}
+
+function isPopupUnsupportedInEnvironment(err: unknown): boolean {
   const code = (err as { code?: string } | undefined)?.code ?? '';
-  return (
-    code === 'auth/popup-blocked' ||
-    code === 'auth/operation-not-supported-in-this-environment' ||
-    code === 'auth/cancelled-popup-request'
-  );
+  return code === 'auth/operation-not-supported-in-this-environment';
 }
 
 export async function completeGoogleRedirectIfPending(): Promise<StudioUser | null> {
   const auth = getFirebaseAuth();
   if (!auth) return null;
-  try {
-    const result = await getRedirectResult(auth);
-    if (!result?.user) return null;
-    await result.user.getIdToken(true);
-    return mapFirebaseUserToStudioUser(result.user);
-  } catch (err) {
-    throw formatFirebaseAuthError(err, 'Could not complete Google sign-in.');
+  if (pendingRedirectPromise) {
+    return pendingRedirectPromise;
   }
+
+  pendingRedirectPromise = (async () => {
+    const hadPendingRedirect = consumeRedirectPending();
+    try {
+      const result = await getRedirectResult(auth);
+      if (result?.user) {
+        await result.user.getIdToken(true);
+        return mapFirebaseUserToStudioUser(result.user);
+      }
+      if (hadPendingRedirect && !auth.currentUser) {
+        throw new Error(
+          'Google sign-in did not complete after redirecting because your browser blocked cross-site sign-in storage. Please allow popups for this site or open StudioPilot in Chrome/Safari and try again.'
+        );
+      }
+      return null;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        err.message.includes('cross-site sign-in storage')
+      ) {
+        throw err;
+      }
+      throw formatFirebaseAuthError(err, 'Could not complete Google sign-in.');
+    }
+  })();
+
+  return pendingRedirectPromise;
 }
 
 export function deriveAccountType(fbUser: User): StudioAccountType {
@@ -203,14 +230,11 @@ export async function signInWithGooglePopup(): Promise<StudioUser> {
   const provider = createGoogleProvider();
   try {
     await setPersistence(auth, browserLocalPersistence);
-    if (shouldPreferRedirectAuth()) {
-      await signInWithRedirect(auth, provider);
-      return new Promise<StudioUser>(() => {});
-    }
     const credential = await signInWithPopup(auth, provider);
     return mapFirebaseUserToStudioUser(credential.user);
   } catch (err) {
-    if (isPopupBlockedOrUnsupported(err)) {
+    if (isPopupUnsupportedInEnvironment(err)) {
+      markRedirectPending();
       await signInWithRedirect(auth, provider);
       return new Promise<StudioUser>(() => {});
     }
@@ -250,15 +274,12 @@ export async function upgradeGuestAccountToGoogle(): Promise<StudioUser> {
 
   const provider = createGoogleProvider();
   try {
-    if (shouldPreferRedirectAuth()) {
-      await linkWithRedirect(current, provider);
-      return new Promise<StudioUser>(() => {});
-    }
     const result = await linkWithPopup(current, provider);
     await result.user.getIdToken(true);
     return mapFirebaseUserToStudioUser(result.user);
   } catch (err) {
-    if (isPopupBlockedOrUnsupported(err)) {
+    if (isPopupUnsupportedInEnvironment(err)) {
+      markRedirectPending();
       await linkWithRedirect(current, provider);
       return new Promise<StudioUser>(() => {});
     }

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   firebaseConfigStatus,
+  getFirebaseAuth,
   isFirebaseConfigured,
 } from '../services/firebaseConfig';
 import {
@@ -58,25 +59,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    let cancelled = false;
+    let redirectSettled = false;
+    let authEventReceived = false;
+
+    const maybeFinishLoading = () => {
+      if (!cancelled && redirectSettled && authEventReceived) {
+        setAuthLoading(false);
+      }
+    };
+
     void completeGoogleRedirectIfPending()
       .then((redirectUser) => {
+        if (cancelled) return;
         if (redirectUser) {
+          setFirebaseUser(getFirebaseAuth()?.currentUser ?? null);
           setAuthUser(redirectUser);
         }
       })
       .catch((err) => {
+        if (cancelled) return;
         setAuthError(
           err instanceof Error ? err.message : 'Unable to complete Google sign-in.'
         );
+      })
+      .finally(() => {
+        redirectSettled = true;
+        maybeFinishLoading();
       });
 
     const unsubscribe = subscribeToFirebaseAuth((fbUser) => {
+      if (cancelled) return;
       setFirebaseUser(fbUser);
       setAuthUser(fbUser ? mapFirebaseUserToStudioUser(fbUser) : null);
-      setAuthLoading(false);
+      authEventReceived = true;
+      maybeFinishLoading();
     });
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);

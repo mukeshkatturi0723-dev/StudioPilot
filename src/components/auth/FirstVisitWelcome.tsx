@@ -6,7 +6,7 @@ import { StudioLogo } from '../brand/StudioLogo';
 
 export function FirstVisitWelcome() {
   const { enterAsGuest, openAuth, resolvedTheme, setTheme, showToast } = useStudio();
-  const { firebaseConfigured } = useAuth();
+  const { firebaseConfigured, authError, clearAuthError } = useAuth();
   const [enteringGuest, setEnteringGuest] = useState(false);
 
   const handleGuestClick = async () => {
@@ -62,10 +62,25 @@ export function FirstVisitWelcome() {
         </div>
 
         {/* Primary Login / Guest Actions — spacious and immediately visible */}
+        {authError && (
+          <div
+            className="mx-auto mt-6 max-w-md rounded-xl px-4 py-3 text-center text-xs leading-relaxed"
+            style={{
+              backgroundColor: 'var(--sp-danger-soft)',
+              color: 'var(--sp-danger)',
+            }}
+          >
+            {authError}
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col items-stretch justify-center gap-3.5 sm:mt-10 sm:flex-row sm:items-center">
           <button
             type="button"
-            onClick={() => openAuth('signin')}
+            onClick={() => {
+              clearAuthError();
+              openAuth('signin');
+            }}
             className="sp-accent-btn inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-medium transition-all"
           >
             Sign In with Google

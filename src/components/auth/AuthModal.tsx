@@ -38,6 +38,8 @@ export function AuthModal() {
   } = useStudio();
   const {
     isGuest,
+    authError,
+    clearAuthError,
     signInWithGoogle,
     upgradeGuestToGoogle,
     firebaseConfigured,
@@ -53,6 +55,8 @@ export function AuthModal() {
   if (!authOpen) return null;
 
   const handleGoogleAction = async () => {
+    if (submitting !== null) return;
+    clearAuthError();
     setFeedback(null);
     setSubmitting('google');
     try {
@@ -71,6 +75,8 @@ export function AuthModal() {
   };
 
   const handleGuestAction = async () => {
+    if (submitting !== null) return;
+    clearAuthError();
     setFeedback(null);
     setSubmitting('guest');
     try {
@@ -141,18 +147,18 @@ export function AuthModal() {
           </div>
         )}
 
-        {feedback && (
+        {(feedback || authError) && (
           <div
             className="mb-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"
             style={{
               backgroundColor:
-                feedback.type === 'error'
+                !feedback || feedback.type === 'error'
                   ? 'var(--sp-danger-soft)'
                   : feedback.type === 'success'
                     ? 'var(--sp-success-soft)'
                     : 'var(--sp-surface)',
               color:
-                feedback.type === 'error'
+                !feedback || feedback.type === 'error'
                   ? 'var(--sp-danger)'
                   : feedback.type === 'success'
                     ? 'var(--sp-success)'
@@ -160,7 +166,7 @@ export function AuthModal() {
             }}
           >
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{feedback.text}</span>
+            <span>{feedback?.text ?? authError}</span>
           </div>
         )}
 
