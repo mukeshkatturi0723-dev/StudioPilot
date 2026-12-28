@@ -49,6 +49,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
     showToast,
   } = useStudio();
 
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [compareMode, setCompareMode] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -72,12 +73,15 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
   };
 
   useEffect(() => {
-    if (!detailsOpen) {
+    if (!detailsOpen && !fullscreenOpen) {
       resetZoom();
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDetailsOpen(false);
+      if (e.key === 'Escape') {
+        setDetailsOpen(false);
+        setFullscreenOpen(false);
+      }
       if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.5).toFixed(2)));
       if (e.key === '-') {
         setZoom((z) => {
@@ -90,7 +94,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detailsOpen]);
+  }, [detailsOpen, fullscreenOpen]);
 
   const handleZoomIn = () => setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.5).toFixed(2)));
   const handleZoomOut = () =>
@@ -203,7 +207,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               beforeUrl={result.beforeUrl}
               afterUrl={result.url}
               alt={result.title}
-              onOpenFullScreen={() => setDetailsOpen(true)}
+              onOpenFullScreen={() => setFullscreenOpen(true)}
             />
           ) : (
             result.url &&
@@ -211,7 +215,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               <img
                 src={result.url}
                 alt={result.title}
-                onClick={() => setDetailsOpen(true)}
+                onClick={() => setFullscreenOpen(true)}
                 className={`block cursor-zoom-in transition-transform duration-300 ${
                   compact
                     ? 'h-auto w-full object-cover'
@@ -230,12 +234,12 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
             />
           )}
 
-          {/* Clean hover action bar — uncrowded, responsive */}
+          {/* Clean 4-icon action bar: Expand, Edit, Download, Info (!) */}
           {result.url && result.status === 'completed' && result.type === 'image' && (
             <div
-              className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full px-1.5 py-1 opacity-100 backdrop-blur-md transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+              className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1 opacity-100 backdrop-blur-md transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
               style={{
-                backgroundColor: 'rgba(10, 12, 16, 0.8)',
+                backgroundColor: 'rgba(10, 12, 16, 0.82)',
                 color: '#f4f3f1',
               }}
             >
@@ -243,10 +247,11 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setDetailsOpen(true);
+                  setFullscreenOpen(true);
                 }}
-                title="View full screen"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15"
+                title="Expand full screen"
+                aria-label="Expand full screen"
+                className="inline-flex items-center justify-center rounded-full p-1.5 hover:bg-white/15"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -257,37 +262,11 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                   e.stopPropagation();
                   startEditingImage(result);
                 }}
-                title="Edit"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15"
+                title="Edit image"
+                aria-label="Edit image"
+                className="inline-flex items-center justify-center rounded-full p-1.5 hover:bg-white/15"
               >
                 <Wand2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Edit</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleVariations();
-                }}
-                title="Create variations"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Vary</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRegenerate();
-                }}
-                disabled={isSending}
-                title="Regenerate"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15 disabled:opacity-40"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
               </button>
 
               <button
@@ -297,8 +276,9 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                   void handleDownload();
                 }}
                 disabled={downloading}
-                title="Download"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15 disabled:opacity-50"
+                title="Download image"
+                aria-label="Download image"
+                className="inline-flex items-center justify-center rounded-full p-1.5 hover:bg-white/15 disabled:opacity-50"
               >
                 {downloading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -313,8 +293,9 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                   e.stopPropagation();
                   setDetailsOpen(true);
                 }}
-                title="Details"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium hover:bg-white/15"
+                title="Inspect details"
+                aria-label="Inspect details"
+                className="inline-flex items-center justify-center rounded-full p-1.5 hover:bg-white/15"
               >
                 <Info className="h-3.5 w-3.5" />
               </button>
@@ -394,7 +375,111 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
         </figcaption>
       </figure>
 
-      {/* Full-Screen Interactive Viewer (Zoom, Pan, Reset, Regenerate, Edit, Variations, Download) */}
+      {/* Clean Full-Screen Image Preview (Download + Zoom + Close only) */}
+      {fullscreenOpen && result.url && result.type === 'image' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full screen preview: ${result.title}`}
+          onClick={() => setFullscreenOpen(false)}
+          className="animate-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-black/92 p-3 backdrop-blur-md sm:p-6"
+        >
+          {/* Top-right floating Download & Close controls */}
+          <div
+            className="absolute right-4 top-4 z-20 flex items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => void handleDownload()}
+              disabled={downloading}
+              aria-label="Download image"
+              title="Download"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3.5 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 disabled:opacity-50"
+            >
+              {downloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              <span>{downloading ? 'Saving...' : 'Download'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFullscreenOpen(false)}
+              aria-label="Close full screen preview"
+              title="Close"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md transition-colors hover:bg-white/15"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onWheel={handleWheelZoom}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onDoubleClick={() => (zoom > 1 ? resetZoom() : setZoom(2))}
+            className={`relative flex h-full w-full items-center justify-center overflow-hidden select-none ${
+              zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
+            }`}
+            style={{ touchAction: 'none' }}
+          >
+            <img
+              src={result.url}
+              alt={result.title}
+              draggable={false}
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                transition: isDragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className="max-h-[90vh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+            />
+
+            {zoom > 1 && (
+              <div
+                className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 py-1 text-white backdrop-blur-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  aria-label="Zoom out"
+                  className="rounded-full p-1 hover:bg-white/15"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="min-w-[44px] text-center text-[11px] font-mono">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  aria-label="Zoom in"
+                  className="rounded-full p-1 hover:bg-white/15"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  aria-label="Reset zoom"
+                  className="ml-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] hover:bg-white/15"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Inspect Details & Actions Modal (triggered by Inspect or ! Info icon) */}
       {detailsOpen && result.url && result.type === 'image' && (
         <div
           role="dialog"
@@ -639,6 +724,21 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                     type="button"
                     onClick={() => {
                       setDetailsOpen(false);
+                      setFullscreenOpen(true);
+                    }}
+                    className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
+                    style={{
+                      borderColor: 'var(--sp-border-strong)',
+                      color: 'var(--sp-text)',
+                    }}
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" style={{ color: 'var(--sp-accent)' }} />
+                    Expand
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailsOpen(false);
                       startEditingImage(result);
                     }}
                     className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
@@ -650,33 +750,33 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                     <Wand2 className="h-3.5 w-3.5" style={{ color: 'var(--sp-accent)' }} />
                     Edit
                   </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={handleVariations}
-                    className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
+                    className="sp-hover flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-medium"
                     style={{
                       borderColor: 'var(--sp-border-strong)',
                       color: 'var(--sp-text)',
                     }}
                   >
                     <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--sp-accent)' }} />
-                    Variations
+                    Vary
                   </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={handleRegenerate}
                     disabled={isSending || !result.prompt}
-                    className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-40"
+                    className="sp-hover flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-medium disabled:opacity-40"
                     style={{
                       borderColor: 'var(--sp-border-strong)',
                       color: 'var(--sp-text)',
                     }}
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    Regenerate
+                    Retry
                   </button>
                   <button
                     type="button"
@@ -684,14 +784,14 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                       setDetailsOpen(false);
                       useAsReferenceImage(result);
                     }}
-                    className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
+                    className="sp-hover flex w-full items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-medium"
                     style={{
                       borderColor: 'var(--sp-border-strong)',
                       color: 'var(--sp-text)',
                     }}
                   >
                     <ImagePlus className="h-3.5 w-3.5" />
-                    Reference
+                    Ref
                   </button>
                 </div>
 

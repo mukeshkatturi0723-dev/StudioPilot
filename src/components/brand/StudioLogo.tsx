@@ -10,17 +10,18 @@ interface StudioLogoProps {
 }
 
 /**
- * Permanent StudioPilot brand symbol:
- * Clean folded S-ribbon forming a forward Play triangle, paired with a crisp
- * 4-point sparkle accent in the permanent winter-inspired blue/violet-indigo palette.
- * Never displays seasonal or Christmas decorations.
+ * StudioPilot Brand Mark:
+ * Rounded creative frame with stylized mountain & sun motif, crossed by a
+ * flowing 3D S-ribbon (violet → coral-gold → electric blue), magic wand &
+ * golden 4-point sparkle, and luminous orbital arc.
  */
 export function StudioMark({ className = 'h-7 w-7' }: { className?: string }) {
   const uid = useId().replace(/:/g, '');
-  const botId = `sp-bot-${uid}`;
-  const topId = `sp-top-${uid}`;
-  const midId = `sp-mid-${uid}`;
+  const frameId = `sp-frame-${uid}`;
+  const ribbonTopId = `sp-rtop-${uid}`;
+  const ribbonBotId = `sp-rbot-${uid}`;
   const starId = `sp-star-${uid}`;
+  const orbitId = `sp-orbit-${uid}`;
 
   return (
     <svg
@@ -31,44 +32,98 @@ export function StudioMark({ className = 'h-7 w-7' }: { className?: string }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={botId} x1="10" y1="54" x2="44" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="50%" stopColor="#4F46E5" />
-          <stop offset="100%" stopColor="#2563EB" />
+        <linearGradient id={frameId} x1="10" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6366F1" />
+          <stop offset="50%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#3B82F6" />
         </linearGradient>
-        <linearGradient id={topId} x1="8" y1="10" x2="52" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#BAE6FD" />
-          <stop offset="35%" stopColor="#7FAEFD" />
-          <stop offset="72%" stopColor="#4F46E5" />
-          <stop offset="100%" stopColor="#2563EB" />
+        <linearGradient id={ribbonTopId} x1="12" y1="14" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#A855F7" />
+          <stop offset="50%" stopColor="#6366F1" />
+          <stop offset="100%" stopColor="#38BDF8" />
         </linearGradient>
-        <linearGradient id={midId} x1="10" y1="22" x2="46" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="65%" stopColor="#4F46E5" />
-          <stop offset="100%" stopColor="#1D4ED8" />
+        <linearGradient id={ribbonBotId} x1="14" y1="30" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="45%" stopColor="#F472B6" />
+          <stop offset="100%" stopColor="#FDBA74" />
         </linearGradient>
-        <linearGradient id={starId} x1="43" y1="4" x2="57" y2="20" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#BAE6FD" />
-          <stop offset="100%" stopColor="#60A5FA" />
+        <linearGradient id={starId} x1="42" y1="4" x2="58" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+        <linearGradient id={orbitId} x1="6" y1="26" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E879F9" stopOpacity="0.95" />
+          <stop offset="60%" stopColor="#A855F7" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
         </linearGradient>
       </defs>
 
+      {/* Tilted rounded frame with mountain + sun */}
+      <g transform="rotate(-7 30 34)">
+        <rect
+          x="13"
+          y="16"
+          width="33"
+          height="36"
+          rx="7"
+          fill="#0F172A"
+          fillOpacity="0.45"
+          stroke={`url(#${frameId})`}
+          strokeWidth="2.2"
+        />
+        <path
+          d="M16.5 46L25 35.5L30.5 41.5L35.5 36L42.5 46H16.5Z"
+          fill="#6366F1"
+          fillOpacity="0.45"
+        />
+        <circle cx="35.5" cy="31" r="2.6" fill="#FDBA74" />
+      </g>
+
+      {/* Luminous orbital arc */}
       <path
-        d="M15.2 54.4C11.4 55.6 8 52.7 8.4 48.6C8.7 45.8 10.6 43.4 13.3 42.3L34.4 33.4L44.2 38.6C44.8 38.9 44.8 39.8 44.1 40.2L17.4 53.6C16.7 54 16 54.2 15.2 54.4Z"
-        fill={`url(#${botId})`}
+        d="M8.5 29.5C5.5 38 15 47 33 47.5"
+        stroke={`url(#${orbitId})`}
+        strokeWidth="2"
+        strokeLinecap="round"
       />
-      <path d="M27.8 35.8L41.8 41.2L35.4 33.1L27.8 35.8Z" fill="#0F172A" opacity="0.28" />
+
+      {/* Flowing S-ribbon: lower coral-gold sweep */}
       <path
-        d="M10.4 16.6C10.4 11.1 16.2 7.8 20.9 10.5L47.5 25.7C51.9 28.2 54.2 33.1 52.8 37.9C52.6 38.6 51.7 38.8 51.2 38.2C48.8 35.2 44.9 32.8 40.4 31.1L22.4 24.1C20.3 23.3 19.1 21.7 19.7 20C20.2 18.6 21.9 18.1 23.7 18.8L41.2 26.6L21.5 19.9C17.4 18.5 12.2 20.4 10.6 25.4C10.5 24.6 10.4 23.6 10.4 22.4V16.6Z"
-        fill={`url(#${topId})`}
+        d="M17.5 47.5C22.5 51.5 31.5 52 37.5 47.5C43 43.3 43.5 36.2 37 32.5L26.5 27.2C23.2 25.5 22.8 22.5 25 20.5"
+        stroke={`url(#${ribbonBotId})`}
+        strokeWidth="7.8"
+        strokeLinecap="round"
       />
+
+      {/* Flowing S-ribbon: upper violet-to-cyan sweep */}
       <path
-        d="M10.4 16.8C10.4 12.4 14 9.5 18.3 10.2C14.7 11.1 12.5 14.6 13.8 18.8C15.1 23 19 25.4 24 27.3L43 34.4C41.2 36.2 39 37.4 36.2 37.8L18.4 31.3C12.8 29.3 10.4 25.6 10.4 20.8V16.8Z"
-        fill={`url(#${midId})`}
+        d="M39 18.5C34 14.5 25 14.5 19.5 19C14.2 23.3 14.5 30 21 33.4L31.5 38.6"
+        stroke={`url(#${ribbonTopId})`}
+        strokeWidth="7.8"
+        strokeLinecap="round"
       />
+
+      {/* Magic wand */}
       <path
-        d="M50 4.5C50.6 9.8 52.2 11.4 57.5 12C52.2 12.6 50.6 14.2 50 19.5C49.4 14.2 47.8 12.6 42.5 12C47.8 11.4 49.4 9.8 50 4.5Z"
+        d="M32 28.5L45.5 15.5"
+        stroke="#F8FAFC"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+
+      {/* Primary 4-point golden star */}
+      <path
+        d="M50.5 4.5C51.2 9.4 52.8 11 57.5 11.7C52.8 12.4 51.2 14 50.5 18.9C49.8 14 48.2 12.4 43.5 11.7C48.2 11 49.8 9.4 50.5 4.5Z"
         fill={`url(#${starId})`}
+      />
+      {/* Accent mini sparkles */}
+      <path
+        d="M57 18.5C57.3 20.4 58 21.1 59.8 21.4C58 21.7 57.3 22.4 57 24.3C56.7 22.4 56 21.7 54.2 21.4C56 21.1 56.7 20.4 57 18.5Z"
+        fill="#FDBA74"
+      />
+      <path
+        d="M59.2 7.5C59.4 8.7 59.8 9.1 61 9.3C59.8 9.5 59.4 9.9 59.2 11.1C59 9.9 58.6 9.5 57.4 9.3C58.6 9.1 59 8.7 59.2 7.5Z"
+        fill="#A855F7"
       />
     </svg>
   );
@@ -100,8 +155,17 @@ export function StudioLogo({
 
   const pilotGradient =
     themeOverride === 'light'
-      ? 'linear-gradient(100deg, #2563EB 0%, #34659A 55%, #4F46E5 100%)'
-      : 'linear-gradient(100deg, #93C5FD 0%, #7FAEFD 55%, #6366F1 100%)';
+      ? 'linear-gradient(95deg, #7C3AED 0%, #6366F1 55%, #0284C7 100%)'
+      : 'linear-gradient(95deg, #C084FC 0%, #818CF8 55%, #38BDF8 100%)';
+
+  const renderWordmark = () => (
+    <span className={`relative inline-block leading-none ${wordSize}`}>
+      <span style={{ color: studioColor }}>Studio</span>
+      <span className="bg-clip-text text-transparent" style={{ backgroundImage: pilotGradient }}>
+        Pilot
+      </span>
+    </span>
+  );
 
   if (variant === 'mark') {
     return (
@@ -122,18 +186,8 @@ export function StudioLogo({
       >
         <div className="flex items-center gap-3.5 sm:gap-4">
           <StudioMark className={markSize} />
-          <span
-            aria-hidden="true"
-            className={size === 'lg' ? 'h-11 w-px' : 'h-8 w-px'}
-            style={{ backgroundColor: 'var(--sp-border-strong)' }}
-          />
           <div className="text-left leading-none">
-            <span className={`block leading-none ${wordSize}`}>
-              <span style={{ color: studioColor }}>Studio</span>
-              <span className="bg-clip-text text-transparent" style={{ backgroundImage: pilotGradient }}>
-                Pilot
-              </span>
-            </span>
+            {renderWordmark()}
             {showTagline && (
               <p
                 className={`mt-1.5 font-medium tracking-[0.16em] ${
@@ -141,7 +195,7 @@ export function StudioLogo({
                 }`}
                 style={{ color: 'var(--sp-text-secondary)' }}
               >
-                Imagine. Create. Refine.
+                Imagine ✦ Create ✦ Refine
               </p>
             )}
           </div>
@@ -157,26 +211,14 @@ export function StudioLogo({
       } ${className}`}
     >
       <StudioMark className={markSize} />
-      {size !== 'sm' && (
-        <span
-          aria-hidden="true"
-          className="h-6 w-px"
-          style={{ backgroundColor: 'var(--sp-border-strong)' }}
-        />
-      )}
       <div className="min-w-0 leading-none">
-        <span className={`block leading-none ${wordSize}`}>
-          <span style={{ color: studioColor }}>Studio</span>
-          <span className="bg-clip-text text-transparent" style={{ backgroundImage: pilotGradient }}>
-            Pilot
-          </span>
-        </span>
+        {renderWordmark()}
         {showTagline && (
           <span
             className="mt-1 block text-[10px] font-medium tracking-[0.15em]"
             style={{ color: 'var(--sp-text-muted)' }}
           >
-            Imagine. Create. Refine.
+            Imagine ✦ Create ✦ Refine
           </span>
         )}
       </div>
