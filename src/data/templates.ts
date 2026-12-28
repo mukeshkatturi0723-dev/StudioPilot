@@ -313,6 +313,60 @@ export const CREATIVE_TEMPLATES: CreativeTemplate[] = [
     prompt:
       'Create a serene winter holiday greeting card showing a calm misty mountain lake with a small wooden boat and a minimalist timber cabin glowing softly among pine trees at twilight, cool blue and silver tones, with clean space for your holiday message.',
   },
+  {
+    id: 'fest-newyear',
+    title: 'New Year 2027 Gala & Invite',
+    category: 'Festival',
+    occasion: 'New Year',
+    variantLabel: 'Midnight Gold',
+    months: [12, 1],
+    description: 'Midnight obsidian sky, champagne gold fireworks bokeh & warm architectural light.',
+    aspectRatio: '4:5',
+    recommendedModel: 'openai/gpt-image-2',
+    imageUrl: '/templates/fest-newyear.jpg',
+    headline: 'Happy New Year 2027',
+    subline: 'Celebrate the Future',
+    palette: ['#090D16', '#E6C15A', '#1A2233'],
+    designStyle: 'Luxury Midnight Gala',
+    prompt:
+      'Create a luxury New Year 2027 celebration & party invitation poster for [Event / Brand Name] on a deep midnight obsidian sky with subtle champagne gold fireworks bokeh and warm architectural light rays, leaving clean space for date, time, and venue.',
+  },
+  {
+    id: 'fest-pongal',
+    title: 'Happy Pongal — Harvest Morning',
+    category: 'Festival',
+    occasion: 'Pongal',
+    variantLabel: 'Traditional Kolam',
+    months: [1],
+    description: 'Terracotta Pongal pot overflowing on banana leaf with sugarcane & morning kolam.',
+    aspectRatio: '4:5',
+    recommendedModel: 'openai/gpt-image-2',
+    imageUrl: '/templates/fest-pongal.jpg',
+    headline: 'Happy Pongal',
+    subline: 'Joy & Abundance',
+    palette: ['#2B1B10', '#EAB308', '#3F6212'],
+    designStyle: 'Warm Heritage Still-Life',
+    prompt:
+      'Create a warm traditional Pongal harvest greeting poster for [my family / store] featuring a decorated terracotta Pongal pot with turmeric leaves overflowing with sweet rice on a banana leaf, sugarcane stalks, and white kolam in golden morning sunlight.',
+  },
+  {
+    id: 'fest-shivaratri',
+    title: 'Maha Shivaratri — Sacred Lamps',
+    category: 'Festival',
+    occasion: 'Shivaratri',
+    variantLabel: 'Temple Night',
+    months: [2, 3],
+    description: 'Carved stone temple steps, glowing brass oil lamps & calm moonlit sacred pond.',
+    aspectRatio: '4:5',
+    recommendedModel: 'openai/gpt-image-2',
+    imageUrl: '/templates/fest-shivaratri.jpg',
+    headline: 'Maha Shivaratri',
+    subline: 'Peace & Devotion',
+    palette: ['#0B132B', '#F59E0B', '#1C2541'],
+    designStyle: 'Sacred Temple Twilight',
+    prompt:
+      'Create a serene Maha Shivaratri devotional greeting poster featuring ancient carved stone temple steps beside a calm reflective sacred pond lit by glowing brass oil lamps under deep indigo moonlight mist, leaving clean space for blessing text.',
+  },
 
   // ======================= C. CELEBRATIONS (4) =======================
   {
@@ -507,6 +561,24 @@ export const CREATIVE_TEMPLATES: CreativeTemplate[] = [
     designStyle: 'Public Event Poster',
     prompt:
       'Clean professional public event and community awareness banner for [Event / Organization Name] with balanced modern layout, clear headline hierarchy, and uncluttered footer space for date and venue.',
+  },
+  {
+    id: 'oth-cyber-city',
+    title: 'Neon Cyberpunk Street',
+    category: 'Others',
+    occasion: 'Cinematic',
+    variantLabel: 'Sci-Fi Cinematic',
+    noText: true,
+    description: 'Rain-slicked futuristic street with cyan & violet reflections in twilight mist.',
+    aspectRatio: '16:9',
+    recommendedModel: 'fal-ai/flux/dev',
+    imageUrl: '/templates/oth-cyber-city.jpg',
+    headline: '',
+    subline: '',
+    palette: ['#090D1A', '#22D3EE', '#8B5CF6'],
+    designStyle: 'Futuristic Sci-Fi Photography',
+    prompt:
+      'Widescreen cinematic sci-fi photograph of a rain-slicked futuristic cyberpunk city street at twilight with sleek cyan and violet neon reflections on wet asphalt and monolithic architectural towers receding into atmospheric mist, strictly no text.',
   },
 ];
 
