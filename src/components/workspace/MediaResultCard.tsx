@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Copy,
@@ -70,6 +71,16 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
   const resetZoom = () => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
+  };
+
+  const openFullscreen = () => {
+    resetZoom();
+    setFullscreenOpen(true);
+  };
+
+  const openDetails = () => {
+    resetZoom();
+    setDetailsOpen(true);
   };
 
   useEffect(() => {
@@ -207,7 +218,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               beforeUrl={result.beforeUrl}
               afterUrl={result.url}
               alt={result.title}
-              onOpenFullScreen={() => setFullscreenOpen(true)}
+              onOpenFullScreen={openFullscreen}
             />
           ) : (
             result.url &&
@@ -215,7 +226,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               <img
                 src={result.url}
                 alt={result.title}
-                onClick={() => setFullscreenOpen(true)}
+                onClick={openFullscreen}
                 className={`block cursor-zoom-in transition-transform duration-300 ${
                   compact
                     ? 'h-auto w-full object-cover'
@@ -247,7 +258,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setFullscreenOpen(true);
+                  openFullscreen();
                 }}
                 title="Expand full screen"
                 aria-label="Expand full screen"
@@ -291,7 +302,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setDetailsOpen(true);
+                  openDetails();
                 }}
                 title="Inspect details"
                 aria-label="Inspect details"
@@ -365,7 +376,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
             )}
             <button
               type="button"
-              onClick={() => setDetailsOpen(true)}
+              onClick={openDetails}
               className="shrink-0 transition-opacity hover:opacity-80"
               style={{ color: 'var(--sp-text-secondary)' }}
             >
@@ -376,14 +387,17 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
       </figure>
 
       {/* Clean Full-Screen Image Preview (Download + Zoom + Close only) */}
-      {fullscreenOpen && result.url && result.type === 'image' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Full screen preview: ${result.title}`}
-          onClick={() => setFullscreenOpen(false)}
-          className="animate-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-black/92 p-3 backdrop-blur-md sm:p-6"
-        >
+      {fullscreenOpen &&
+        result.url &&
+        result.type === 'image' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Full screen preview: ${result.title}`}
+            onClick={() => setFullscreenOpen(false)}
+            className="animate-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-black/92 p-3 backdrop-blur-md sm:p-6"
+          >
           {/* Top-right floating Download & Close controls */}
           <div
             className="absolute right-4 top-4 z-20 flex items-center gap-2"
@@ -437,7 +451,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                 transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
                 transition: isDragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
-              className="max-h-[90vh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+              className="max-h-full max-w-full rounded-xl object-contain shadow-2xl"
             />
 
             {zoom > 1 && (
@@ -476,19 +490,23 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               </div>
             )}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* Inspect Details & Actions Modal (triggered by Inspect or ! Info icon) */}
-      {detailsOpen && result.url && result.type === 'image' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={result.title}
-          onClick={() => setDetailsOpen(false)}
-          className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-md sm:p-6"
-          style={{ backgroundColor: 'var(--sp-overlay)' }}
-        >
+      {detailsOpen &&
+        result.url &&
+        result.type === 'image' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={result.title}
+            onClick={() => setDetailsOpen(false)}
+            className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-md sm:p-6"
+            style={{ backgroundColor: 'var(--sp-overlay)' }}
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="sp-glass relative flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border lg:flex-row"
@@ -724,7 +742,7 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
                     type="button"
                     onClick={() => {
                       setDetailsOpen(false);
-                      setFullscreenOpen(true);
+                      openFullscreen();
                     }}
                     className="sp-hover flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
                     style={{
@@ -811,8 +829,9 @@ export function MediaResultCard({ result, compact = false }: MediaResultCardProp
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }
