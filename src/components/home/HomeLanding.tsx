@@ -7,10 +7,10 @@ import { StudioLogo } from '../brand/StudioLogo';
 import { ChatComposer } from '../chat/ChatComposer';
 
 const FEATURED_HOME_IDS = [
-  'fest-diwali',
-  'oth-titanic-vizag',
-  'des-cafe-menu',
-  'des-architectural-calm',
+  'des-skincare-luxury',
+  'cel-grand-opening',
+  'fest-sankranti',
+  'oth-travel-peaks',
 ];
 
 const QUICK_PROMPT_CHIPS: Array<{
@@ -19,27 +19,27 @@ const QUICK_PROMPT_CHIPS: Array<{
   aspectRatio: AspectRatioOption;
 }> = [
   {
-    label: 'Diwali poster for my cafe',
+    label: 'New Year 2027 party invite',
     prompt:
-      'Create a warm, premium Diwali celebration poster for my cafe [Cafe Name] featuring glowing brass diyas, coffee aroma, marigold petals on deep indigo silk, and clean space for greeting text.',
+      'Luxury modern editorial New Year\'s Eve 2027 party invitation poster in deep midnight obsidian and champagne gold, subtle architectural light rays and soft golden bokeh, crisp serif headline "NEW YEAR\'S EVE 2027" with clean minimalist event details layout.',
     aspectRatio: '4:5',
   },
   {
-    label: 'RMS Titanic at Vizag RK Beach',
+    label: 'Luxury product campaign',
     prompt:
-      'Cinematic wide-angle photograph of the historic 1912 four-funnel RMS Titanic sailing offshore past Ramakrishna Beach in Visakhapatnam, India along the Bay of Bengal at twilight, authentic scale and sea mist.',
-    aspectRatio: '16:9',
+      'Minimalist commercial studio photograph of a frosted amber glass serum bottle resting on wet black volcanic stone, soft rim lighting, delicate water droplets, shallow depth of field, high-end editorial aesthetic.',
+    aspectRatio: '4:5',
   },
   {
-    label: 'Minimal slate backdrop (no text)',
+    label: 'Minimal brand logo concept',
     prompt:
-      'Pure typography-free minimalist architectural background of sculpted dark matte slate stone planes illuminated by soft cool morning light, calm executive aesthetic, strictly no text.',
-    aspectRatio: '16:9',
+      'Minimalist modern geometric brand mark logo for a specialty coffee roastery, refined terracotta and charcoal palette, presented cleanly on a matte textured stone backdrop, balanced negative space.',
+    aspectRatio: '1:1',
   },
   {
-    label: 'Kerala backwaters monsoon',
+    label: 'Misty alpine lake at dawn',
     prompt:
-      'Traditional Kerala tiled-roof wooden hut beside a tranquil rain-filled backwater lake during monsoon, lush emerald coconut palms, small wooden boat gliding calmly across muted teal water.',
+      'Serene wide-angle photograph of a quiet wooden boat drifting on a glassy misty mountain lake at blue-hour dawn, snow-dusted pine peaks in the distance, soft golden horizon light, editorial travel photography.',
     aspectRatio: '16:9',
   },
 ];
