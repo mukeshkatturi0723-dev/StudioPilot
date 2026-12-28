@@ -2,7 +2,9 @@
 
 Hey there! I built **StudioPilot** as a calm, conversational AI creative studio where you can go from a rough two-word idea to a finished poster, invitation, product shot, or edited image in seconds.
 
-**Live App:** [https://studiopilot-vinsi.vercel.app](https://studiopilot-vinsi.vercel.app)
+**Live Demo:** [https://studiopilot-vinsi.vercel.app](https://studiopilot-vinsi.vercel.app)
+
+> **Note:** I built StudioPilot as part of my intern interview assessment. The `fal.ai` API key powering image generation on the live demo was provided by **gostudio.ai** and has limited usage/credits, so please keep test generations mindful.
 
 Instead of forcing you to learn complicated prompt engineering or fill out long forms, StudioPilot uses **Google Gemini** under the hood to understand what you mean—including the current date (so asking for a *"New Year party invitation"* in December 2026 automatically targets **2027**), whether you're chatting, tweaking the current image, or starting something brand new—and routes your request to the best **`fal.ai`** image model automatically.
 
