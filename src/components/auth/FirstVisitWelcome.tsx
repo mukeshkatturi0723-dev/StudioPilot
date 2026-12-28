@@ -29,7 +29,7 @@ export function FirstVisitWelcome() {
 
   return (
     <div
-      className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto px-6 py-12"
+      className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto px-5 py-8 sm:px-6 sm:py-12"
       style={{ backgroundColor: 'var(--sp-bg)', color: 'var(--sp-text)' }}
     >
       <div
@@ -43,65 +43,26 @@ export function FirstVisitWelcome() {
         }}
       />
 
-      <div className="relative z-10 w-full max-w-2xl">
+      <div className="relative z-10 flex w-full max-w-2xl flex-col">
         <div className="flex flex-col items-center text-center">
           <StudioLogo variant="stacked" size="lg" showTagline />
 
           <h1
-            className="font-serif-display mt-8 text-4xl leading-[1.08] tracking-tight sm:text-5xl"
+            className="font-serif-display mt-6 text-3xl leading-[1.08] tracking-tight sm:mt-8 sm:text-5xl"
             style={{ color: 'var(--sp-text)' }}
           >
             Your calm, intelligent creative workspace.
           </h1>
           <p
-            className="mt-4 max-w-lg text-sm leading-relaxed"
+            className="mt-3 max-w-lg text-xs leading-relaxed sm:mt-4 sm:text-sm"
             style={{ color: 'var(--sp-text-secondary)' }}
           >
             Generate studio-grade visuals, refine images effortlessly, explore festival & campaign templates, and organize projects in one focused space.
           </p>
         </div>
 
-        <div className="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            {
-              icon: Layers,
-              title: 'Create & Edit',
-              desc: 'Auto Smart Route across 6 image models with reference editing.',
-            },
-            {
-              icon: Compass,
-              title: 'Explore Templates',
-              desc: 'Design, Festival, Celebrations, and Creative templates with editable prompts.',
-            },
-            {
-              icon: FolderOpen,
-              title: 'Save & Organize',
-              desc: 'Search creations and sync your projects securely in Firestore.',
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl border p-4 text-left"
-                style={{
-                  backgroundColor: 'var(--sp-surface)',
-                  borderColor: 'var(--sp-border)',
-                }}
-              >
-                <Icon className="h-4 w-4" style={{ color: 'var(--sp-accent)' }} />
-                <h2 className="mt-2.5 text-xs font-semibold" style={{ color: 'var(--sp-text)' }}>
-                  {item.title}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sp-text-muted)' }}>
-                  {item.desc}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        {/* Primary Login / Guest Actions — placed above feature cards on mobile so always visible without scrolling */}
+        <div className="order-2 mt-6 flex flex-col items-stretch justify-center gap-3 sm:order-3 sm:mt-8 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={() => openAuth('signin')}
@@ -127,11 +88,51 @@ export function FirstVisitWelcome() {
           </button>
         </div>
 
-        <p className="mt-5 text-center text-xs" style={{ color: 'var(--sp-text-muted)' }}>
+        <p className="order-3 mt-4 text-center text-xs sm:order-4 sm:mt-5" style={{ color: 'var(--sp-text-muted)' }}>
           Guest sessions get full workspace access via Firebase Anonymous Auth. Upgrade to Google anytime without losing your work.
         </p>
 
-        <div className="mt-5 flex justify-center">
+        <div className="order-4 mt-6 grid grid-cols-1 gap-2.5 sm:order-2 sm:mt-9 sm:grid-cols-3 sm:gap-3">
+          {[
+            {
+              icon: Layers,
+              title: 'Create & Edit',
+              desc: 'Auto Smart Route across 6 image models with reference editing.',
+            },
+            {
+              icon: Compass,
+              title: 'Explore Templates',
+              desc: 'Design, Festival, Celebrations, and Creative templates with editable prompts.',
+            },
+            {
+              icon: FolderOpen,
+              title: 'Save & Organize',
+              desc: 'Search creations and sync your projects securely in Firestore.',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border p-3.5 text-left sm:p-4"
+                style={{
+                  backgroundColor: 'var(--sp-surface)',
+                  borderColor: 'var(--sp-border)',
+                }}
+              >
+                <Icon className="h-4 w-4" style={{ color: 'var(--sp-accent)' }} />
+                <h2 className="mt-2 text-xs font-semibold sm:mt-2.5" style={{ color: 'var(--sp-text)' }}>
+                  {item.title}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sp-text-muted)' }}>
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="order-5 mt-5 flex justify-center">
           <button
             type="button"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
