@@ -248,7 +248,7 @@ export function normalizeSettings(raw: unknown): NormalizedModelSettings {
     typeof input.thinkingLevel === 'string' &&
     ALLOWED_THINKING_LEVELS.has(input.thinkingLevel as ThinkingLevel)
       ? (input.thinkingLevel as ThinkingLevel)
-      : 'medium';
+      : 'high';
 
   const enableWebSearch = Boolean(input.enableWebSearch);
 
@@ -329,8 +329,8 @@ export function selectAuthorizedModel(params: {
 
   if (wantsExactTextOrAd) {
     return {
-      modelId: 'openai/gpt-image-2',
-      reason: 'Auto-selected for superior text rendering and structured layout fidelity.',
+      modelId: 'google/nano-banana-2.1',
+      reason: 'Auto-selected for reasoning-guided typography, personalized text, and aesthetic poster layout.',
     };
   }
 

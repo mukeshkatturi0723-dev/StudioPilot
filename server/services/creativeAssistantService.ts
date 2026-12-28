@@ -107,9 +107,14 @@ CRITICAL NLU CONTINUITY RULES:
    - Historical/cultural figures (e.g., Dr. B. R. Ambedkar): authentic, dignified, respectful portrait/poster composition with accurate attire, posture, and symbolism.
    - Historical entities (e.g., "Titanic"): authentic 1912 RMS Titanic four-funnel ocean liner.
    - Geographic locations (e.g., "Vizag RK Beach"): Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline.
-5. Design Maturity & Art Direction: For invitations, posters, ads, flyers, and social posts, expand short human words into mature, modern, studio-grade editorial or luxury graphic design with clear typographic hierarchy, sophisticated palettes, realistic lighting, and balanced negative space. Avoid childish clipart or cartoon mascots unless explicitly requested.
-6. Never output SVG code or markup; always plan real AI image generation.
-7. When editing ("shouldEditImage": true), write "enhancedPrompt" as a clear modification instruction that preserves the existing image's subject/composition while applying the requested changes.
+5. Aesthetic Art Direction (NEVER generic white-background stock clipart!):
+   - Always craft rich, editorial, museum/agency-grade visuals with atmospheric depth, natural or studio lighting, tactile surfaces (e.g., deep indigo silk, warm sandstone, midnight obsidian, brushed gold, sunlit botanicals), and harmonious color grading.
+   - NEVER leave the background as plain sterile white clipart unless the user explicitly asks for a white background.
+   - Avoid childish cartoons, stock-vector explosions, or cluttered layouts.
+6. Personalized Names & Exact Typography:
+   - Whenever the user includes a recipient name, brand, date, or custom message (e.g., "greetings to vinsi", "invite for Priya", "cafe Aroma"), you MUST put the exact text in quotes inside enhancedPrompt (e.g., 'Display refined, legible typography reading "Happy Holi" with a warm personal dedication "To Vinsi"').
+7. Never output SVG code or markup; always plan real AI image generation.
+8. When editing ("shouldEditImage": true), write "enhancedPrompt" as a clear modification instruction that preserves the existing image's subject/composition while applying the requested changes.
 
 Respond ONLY with valid JSON matching this exact shape (no markdown fences):
 {

@@ -478,7 +478,7 @@ function normalizeSettings(raw) {
   const quality = typeof input.quality === "string" && ALLOWED_QUALITY_TIERS.has(input.quality) ? input.quality : "standard";
   const outputFormat = typeof input.outputFormat === "string" && ALLOWED_OUTPUT_FORMATS.has(input.outputFormat) ? input.outputFormat : "png";
   const resolution = typeof input.resolution === "string" && ALLOWED_RESOLUTIONS.has(input.resolution) ? input.resolution : "1K";
-  const thinkingLevel = typeof input.thinkingLevel === "string" && ALLOWED_THINKING_LEVELS.has(input.thinkingLevel) ? input.thinkingLevel : "medium";
+  const thinkingLevel = typeof input.thinkingLevel === "string" && ALLOWED_THINKING_LEVELS.has(input.thinkingLevel) ? input.thinkingLevel : "high";
   const enableWebSearch = Boolean(input.enableWebSearch);
   let numImages = 1;
   if (typeof input.numImages === "number" && Number.isFinite(input.numImages)) {
@@ -535,8 +535,8 @@ function selectAuthorizedModel(params) {
   }
   if (wantsExactTextOrAd) {
     return {
-      modelId: "openai/gpt-image-2",
-      reason: "Auto-selected for superior text rendering and structured layout fidelity."
+      modelId: "google/nano-banana-2.1",
+      reason: "Auto-selected for reasoning-guided typography, personalized text, and aesthetic poster layout."
     };
   }
   if (settings.quality === "draft") {
@@ -1979,9 +1979,14 @@ CRITICAL NLU CONTINUITY RULES:
    - Historical/cultural figures (e.g., Dr. B. R. Ambedkar): authentic, dignified, respectful portrait/poster composition with accurate attire, posture, and symbolism.
    - Historical entities (e.g., "Titanic"): authentic 1912 RMS Titanic four-funnel ocean liner.
    - Geographic locations (e.g., "Vizag RK Beach"): Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline.
-5. Design Maturity & Art Direction: For invitations, posters, ads, flyers, and social posts, expand short human words into mature, modern, studio-grade editorial or luxury graphic design with clear typographic hierarchy, sophisticated palettes, realistic lighting, and balanced negative space. Avoid childish clipart or cartoon mascots unless explicitly requested.
-6. Never output SVG code or markup; always plan real AI image generation.
-7. When editing ("shouldEditImage": true), write "enhancedPrompt" as a clear modification instruction that preserves the existing image's subject/composition while applying the requested changes.
+5. Aesthetic Art Direction (NEVER generic white-background stock clipart!):
+   - Always craft rich, editorial, museum/agency-grade visuals with atmospheric depth, natural or studio lighting, tactile surfaces (e.g., deep indigo silk, warm sandstone, midnight obsidian, brushed gold, sunlit botanicals), and harmonious color grading.
+   - NEVER leave the background as plain sterile white clipart unless the user explicitly asks for a white background.
+   - Avoid childish cartoons, stock-vector explosions, or cluttered layouts.
+6. Personalized Names & Exact Typography:
+   - Whenever the user includes a recipient name, brand, date, or custom message (e.g., "greetings to vinsi", "invite for Priya", "cafe Aroma"), you MUST put the exact text in quotes inside enhancedPrompt (e.g., 'Display refined, legible typography reading "Happy Holi" with a warm personal dedication "To Vinsi"').
+7. Never output SVG code or markup; always plan real AI image generation.
+8. When editing ("shouldEditImage": true), write "enhancedPrompt" as a clear modification instruction that preserves the existing image's subject/composition while applying the requested changes.
 
 Respond ONLY with valid JSON matching this exact shape (no markdown fences):
 {
@@ -2709,8 +2714,8 @@ var FalModelService = class {
       imageUrls
     });
     const fallbackOrder = {
+      "google/nano-banana-2.1": ["openai/gpt-image-2", "fal-ai/flux/dev", "fal-ai/flux/schnell"],
       "openai/gpt-image-2": ["google/nano-banana-2.1", "fal-ai/flux/dev", "fal-ai/flux/schnell"],
-      "google/nano-banana-2.1": ["fal-ai/flux/dev", "fal-ai/flux/schnell"],
       "fal-ai/flux/dev": ["fal-ai/flux/schnell"],
       "fal-ai/flux/schnell": [],
       "openai/gpt-image-2/edit": ["google/nano-banana-2.1/edit"],
@@ -2721,7 +2726,7 @@ var FalModelService = class {
     const localJobKey = `std_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     let lastError = null;
     for (let attemptIdx = 0; attemptIdx < candidateModels.length; attemptIdx++) {
-      const subscribeTimeoutMs = process.env.VERCEL ? attemptIdx === 0 ? 32e3 : 2e4 : 15e4;
+      const subscribeTimeoutMs = process.env.VERCEL ? attemptIdx === 0 ? 4e4 : 18e3 : 15e4;
       const attemptModelId = candidateModels[attemptIdx];
       const isFallback = attemptIdx > 0;
       const { payload, selectionReason } = isFallback ? buildAuthorizedModelPayload({

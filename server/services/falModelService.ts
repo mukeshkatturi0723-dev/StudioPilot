@@ -145,8 +145,8 @@ export class FalModelService {
     });
 
     const fallbackOrder: Record<AuthorizedModelId, AuthorizedModelId[]> = {
+      'google/nano-banana-2.1': ['openai/gpt-image-2', 'fal-ai/flux/dev', 'fal-ai/flux/schnell'],
       'openai/gpt-image-2': ['google/nano-banana-2.1', 'fal-ai/flux/dev', 'fal-ai/flux/schnell'],
-      'google/nano-banana-2.1': ['fal-ai/flux/dev', 'fal-ai/flux/schnell'],
       'fal-ai/flux/dev': ['fal-ai/flux/schnell'],
       'fal-ai/flux/schnell': [],
       'openai/gpt-image-2/edit': ['google/nano-banana-2.1/edit'],
@@ -164,8 +164,8 @@ export class FalModelService {
     for (let attemptIdx = 0; attemptIdx < candidateModels.length; attemptIdx++) {
       const subscribeTimeoutMs = process.env.VERCEL
         ? attemptIdx === 0
-          ? 32_000
-          : 20_000
+          ? 40_000
+          : 18_000
         : 150_000;
       const attemptModelId = candidateModels[attemptIdx];
       const isFallback = attemptIdx > 0;
