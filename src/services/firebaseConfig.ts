@@ -17,9 +17,17 @@ import {
  * Service account credentials and private keys must NEVER be placed in VITE_* vars.
  */
 const apiKey = (import.meta.env.VITE_FIREBASE_API_KEY || '').trim();
-const authDomain = (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim();
+const rawAuthDomain = (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim();
+const authDomain = rawAuthDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
 const projectId = (import.meta.env.VITE_FIREBASE_PROJECT_ID || '').trim();
 const appId = (import.meta.env.VITE_FIREBASE_APP_ID || '').trim();
+
+const PLACEHOLDER_PATTERN =
+  /^(your[_-]|replace[_-]|placeholder|firebase\s*auth|example\.com|<.*>)/i;
+
+function isValidHostname(host: string): boolean {
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host) && !/\s/.test(host);
+}
 
 const requiredEnv = {
   VITE_FIREBASE_API_KEY: apiKey,
@@ -29,10 +37,23 @@ const requiredEnv = {
 };
 
 export const missingFirebaseEnvVars = Object.entries(requiredEnv)
-  .filter(([, value]) => !value)
+  .filter(([, value]) => !value || PLACEHOLDER_PATTERN.test(value) || /\s/.test(value))
   .map(([key]) => key);
 
-export const isFirebaseConfigured = missingFirebaseEnvVars.length === 0;
+const invalidReasons: string[] = [];
+if (missingFirebaseEnvVars.length > 0) {
+  invalidReasons.push(`missing or placeholder: ${missingFirebaseEnvVars.join(', ')}`);
+}
+if (authDomain && !isValidHostname(authDomain)) {
+  invalidReasons.push(
+    `VITE_FIREBASE_AUTH_DOMAIN ("${authDomain}") must be a valid hostname like "studiopilot-7a0b9.firebaseapp.com" without spaces or protocol`
+  );
+}
+if (apiKey && !missingFirebaseEnvVars.includes('VITE_FIREBASE_API_KEY') && apiKey.length < 20) {
+  invalidReasons.push('VITE_FIREBASE_API_KEY appears malformed');
+}
+
+export const isFirebaseConfigured = invalidReasons.length === 0;
 
 export const firebaseConfigStatus = Object.freeze({
   configured: isFirebaseConfigured,
@@ -40,8 +61,8 @@ export const firebaseConfigStatus = Object.freeze({
   authDomain: authDomain || null,
   missingEnvVars: missingFirebaseEnvVars,
   error:
-    missingFirebaseEnvVars.length > 0
-      ? `Firebase configuration missing: ${missingFirebaseEnvVars.join(', ')}.`
+    invalidReasons.length > 0
+      ? `Firebase configuration issue (${invalidReasons.join('; ')}).`
       : null,
 });
 

@@ -122,6 +122,18 @@ export function formatFirebaseAuthError(
       return make('Your session expired. Please sign in again.');
     case 'auth/user-disabled':
       return make('This account has been disabled.');
+    case 'auth/api-keys-are-not-supported-by-this-api':
+      return make(
+        'Firebase Auth rejected the API key for this request (auth/api-keys-are-not-supported-by-this-api). Verify VITE_FIREBASE_API_KEY belongs to your Firebase Web App and that Identity Toolkit API + Google/Anonymous providers are enabled.'
+      );
+    case 'auth/invalid-api-key':
+      return make(
+        'The configured VITE_FIREBASE_API_KEY is invalid. Check your Firebase Web App configuration.'
+      );
+    case 'auth/app-not-authorized':
+      return make(
+        'This app is not authorized to use Firebase Authentication. Verify VITE_FIREBASE_APP_ID and Authorized Domains in Firebase Console.'
+      );
     default:
       return make(raw?.message || fallbackMessage);
   }

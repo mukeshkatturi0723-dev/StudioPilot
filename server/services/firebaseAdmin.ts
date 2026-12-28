@@ -15,8 +15,19 @@ let cachedApp: App | null = null;
 let cachedDb: Firestore | null = null;
 let cachedInitError: string | null = null;
 
+function stripWrappingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 function parseServiceAccountJson(raw: string): ServiceAccount {
-  const trimmed = raw.trim();
+  const trimmed = stripWrappingQuotes(raw);
   const decoded = trimmed.startsWith('{')
     ? trimmed
     : Buffer.from(trimmed, 'base64').toString('utf8');
@@ -70,8 +81,8 @@ export function getFirebaseAdminApp(): App | null {
       return cachedApp;
     }
 
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-    const privateKeyRaw = process.env.FIREBASE_PRIVATE_KEY?.trim();
+    const clientEmail = stripWrappingQuotes(process.env.FIREBASE_CLIENT_EMAIL ?? '');
+    const privateKeyRaw = stripWrappingQuotes(process.env.FIREBASE_PRIVATE_KEY ?? '');
     if (clientEmail && privateKeyRaw && config.firebaseProjectId) {
       cachedApp = initializeApp({
         credential: cert({

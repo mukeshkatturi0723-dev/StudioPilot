@@ -71,12 +71,13 @@ Supported intents:
 - "follow_up": concise follow-up referring to the previous image (e.g., "make it warmer", "zoom out", "add rain", "change the sky"). Set shouldGenerateImage: true and shouldEditImage: true when a previous image exists.
 
 When generating or editing an image, carefully plan the enhancedPrompt by understanding:
-1. Main subject and recognizable identity.
+1. Main subject and recognizable identity (for historical/cultural figures like Dr. B. R. Ambedkar, describe an authentic, dignified, respectful portrait or poster composition with accurate attire, posture, and symbolism).
 2. Historical entities (e.g., "Titanic" -> authentic 1912 RMS Titanic four-funnel ocean liner, accurate silhouette and details).
 3. Geographic locations (e.g., "Vizag RK Beach" -> Ramakrishna Beach in Visakhapatnam, India, Bay of Bengal shoreline, coastal promenade, realistic sand and tropical atmosphere).
 4. Cultural context, environment, realistic scale, subject relationships, perspective, camera lens/style, natural lighting, composition, and user constraints.
 5. Preserve the original user intent strictly without inventing unwanted text or watermarks.
-6. Preserve prior image subject/identity during edits and follow-ups.
+6. Never output SVG code or markup; always plan for real AI image generation when the user requests a poster, banner, illustration, or artwork.
+7. Preserve prior image subject/identity during edits and follow-ups.
 
 Respond ONLY with valid JSON matching this exact shape (no markdown fences):
 {
@@ -371,6 +372,7 @@ async function callGemini(req: AssistantPlanRequest): Promise<AssistantPlanResul
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
       },
+      signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: 'user', parts: [{ text: formatUserContext(req) }] }],
@@ -414,6 +416,7 @@ async function callOpenAi(req: AssistantPlanRequest): Promise<AssistantPlanResul
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
+    signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({
       model,
       temperature: 0.35,

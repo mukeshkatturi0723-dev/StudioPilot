@@ -41,10 +41,22 @@ function detectFirebaseCredentialSource(): FirebaseCredentialSource {
 export function getServerConfig(): ServerConfig {
   const port = Number(process.env.PORT) || 3001;
   const rawOrigins = process.env.CORS_ORIGIN || 'http://localhost:5173';
-  const corsOrigins = rawOrigins
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const originSet = new Set(
+    rawOrigins
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
+
+  // Automatically allow Vercel deployment & preview origins when running on Vercel
+  if (process.env.VERCEL_URL?.trim()) {
+    originSet.add(`https://${process.env.VERCEL_URL.trim()}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    originSet.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`);
+  }
+
+  const corsOrigins = Array.from(originSet);
 
   const falKey = process.env.FAL_KEY?.trim() ?? '';
   const openAiKey = process.env.OPENAI_API_KEY?.trim() ?? '';

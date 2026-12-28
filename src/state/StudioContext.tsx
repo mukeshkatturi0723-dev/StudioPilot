@@ -1697,7 +1697,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                   ...c,
                   messages: c.messages.map((m) =>
                     m.id === assistantMsgId
-                      ? { ...m, content: hint, status: 'error' }
+                      ? {
+                          ...m,
+                          content: hint,
+                          status: 'error',
+                          retryPrompt: userMessage.content,
+                        }
                       : m
                   ),
                 }

@@ -102,6 +102,30 @@ export interface PersistedGenerationDto {
   createdAt: string;
 }
 
+function formatHttpStatusError(status: number, fallbackMessage?: string): string {
+  if (fallbackMessage) return fallbackMessage;
+  switch (status) {
+    case 400:
+      return 'Invalid generation request. Please check your prompt, aspect ratio, or attached image.';
+    case 401:
+      return 'Your session has expired or is unauthorized. Please sign in again and retry.';
+    case 403:
+      return 'Access denied by the AI service or server (HTTP 403). Verify server API credentials and permissions.';
+    case 404:
+      return 'The requested backend API endpoint or model was not found (HTTP 404).';
+    case 429:
+      return 'Rate limit reached (HTTP 429). Please wait a few seconds and click Retry.';
+    case 502:
+    case 503:
+    case 504:
+      return `The AI image service or backend is temporarily unavailable (HTTP ${status}). Please click Retry.`;
+    case 500:
+      return 'Server error while generating your image (HTTP 500). Please click Retry or check backend logs.';
+    default:
+      return `Request failed (HTTP ${status}).`;
+  }
+}
+
 class ApiClient {
   private readonly baseUrl = '/api';
 
@@ -289,14 +313,22 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        let message = `Request failed (HTTP ${response.status}).`;
+        let serverMessage: string | undefined;
         try {
-          const errJson = (await response.json()) as { message?: string };
-          if (errJson.message) message = errJson.message;
+          const contentType = response.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const errJson = (await response.json()) as { message?: string };
+            if (errJson.message) serverMessage = errJson.message;
+          } else {
+            const text = (await response.text()).trim();
+            if (text && !text.startsWith('<') && text.length <= 240) {
+              serverMessage = text;
+            }
+          }
         } catch {
-          // Use default message
+          // Use status-mapped message
         }
-        return { ok: false, message };
+        return { ok: false, message: formatHttpStatusError(response.status, serverMessage) };
       }
 
       if (!response.body) {
@@ -394,26 +426,36 @@ class ApiClient {
     season?: SeasonId;
     signal?: AbortSignal;
   }): Promise<AssistantPlanResponse | null> {
-    try {
-      const response = await this.fetchWithAuth(`${this.baseUrl}/assistant/plan`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: payload.message,
-          history: payload.history,
-          hasAttachments: payload.hasAttachments,
-          hasEditSource: payload.hasEditSource,
-          lastGeneratedPrompt: payload.lastGeneratedPrompt ?? null,
-          lastGeneratedImageUrl: payload.lastGeneratedImageUrl ?? null,
-          season: payload.season,
-        }),
-        signal: payload.signal,
-      });
-      if (!response.ok) return null;
-      return (await response.json()) as AssistantPlanResponse;
-    } catch {
-      return null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await this.fetchWithAuth(`${this.baseUrl}/assistant/plan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: payload.message,
+            history: payload.history,
+            hasAttachments: payload.hasAttachments,
+            hasEditSource: payload.hasEditSource,
+            lastGeneratedPrompt: payload.lastGeneratedPrompt ?? null,
+            lastGeneratedImageUrl: payload.lastGeneratedImageUrl ?? null,
+            season: payload.season,
+          }),
+          signal: payload.signal,
+        });
+        if (response.ok) {
+          return (await response.json()) as AssistantPlanResponse;
+        }
+        if (response.status >= 500 && attempt === 0 && !payload.signal?.aborted) {
+          await new Promise((r) => setTimeout(r, 400));
+          continue;
+        }
+        return null;
+      } catch {
+        if (payload.signal?.aborted || attempt === 1) return null;
+        await new Promise((r) => setTimeout(r, 400));
+      }
     }
+    return null;
   }
 
   public async streamStandardImage(
